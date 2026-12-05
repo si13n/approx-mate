@@ -1,4 +1,5 @@
 import type { Translation } from "../../i18n/translations"
+import { Button } from "../ui/Button"
 
 interface RecruiterMessageProps {
   message: string
@@ -27,14 +28,11 @@ export function RecruiterMessage({
         </h3>
         <p className="text-xs leading-[17px] text-text-secondary">{message}</p>
       </div>
-      <button
-        type="button"
-        onClick={onCopy}
-        className="w-fit shrink-0 border-b border-dashed border-current text-xs font-normal text-text-primary hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        aria-live="polite"
-      >
-        {copied ? t.copied : t.copyMessage}
-      </button>
+      <Button variant="ghost" onClick={onCopy} className="w-fit min-w-11 shrink-0" aria-live="polite">
+        <span className="underline decoration-dashed underline-offset-4">
+          {copied ? t.copied : t.copyMessage}
+        </span>
+      </Button>
     </section>
   )
 }

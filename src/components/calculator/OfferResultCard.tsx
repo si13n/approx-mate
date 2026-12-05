@@ -5,13 +5,14 @@ import type {
   B2BCalculationResult,
   UoPCalculationResult,
 } from "../../lib/taxCalculations"
-import { MoneyBreakdown } from "./MoneyBreakdown"
 import type { Currency, InputType, SalaryInputPeriod } from "../../types"
+import { MoneyBreakdown } from "./MoneyBreakdown"
 
 interface OfferResultCardProps {
   contract: "B2B" | "UoP"
   calculation: B2BCalculationResult | UoPCalculationResult
   inputType: InputType
+  currency: Currency
   period: SalaryInputPeriod
   paidDays: number
   assumptions: string[]
@@ -20,14 +21,13 @@ interface OfferResultCardProps {
   t: Translation
 }
 
-function plnCompact(value: number) {
-  return `${Math.round(value / 100) / 10}k PLN`
-}
+const currencies: Currency[] = ["PLN", "USD", "EUR"]
 
 export function OfferResultCard({
   contract,
   calculation,
   inputType,
+  currency,
   period,
   paidDays,
   assumptions,
@@ -36,70 +36,73 @@ export function OfferResultCard({
   t,
 }: OfferResultCardProps) {
   const isB2B = contract === "B2B"
-  const { monthlyGross: grossPLN, monthlyNet: netPLN } = calculation
-  const monthlyHeadlinePLN = inputType === "net" ? grossPLN : netPLN
-  const headlinePLN = fromMonthlyAmount(monthlyHeadlinePLN, period, paidDays)
-  const headlineSuffix =
-    inputType === "net"
-      ? isB2B
-        ? t.invoiceLabel
-        : t.grossLabel.toLowerCase()
-      : t.takeHomeLabel
-  const conversions = (value: number, dec = 0) =>
-    (["USD", "EUR"] as Currency[])
-      .map((item) => fmt(fromPLN(value, item, rates), item, dec))
-      .join(" · ")
-  const ratePeriod = period === "hour" || period === "day"
-  const formattedHeadline = ratePeriod ? fmt(headlinePLN, "PLN", 2) : plnCompact(headlinePLN)
+  const { monthlyGross, monthlyNet } = calculation
+  const monthlyResult = inputType === "net" ? monthlyGross : monthlyNet
+  const periodResult = fromMonthlyAmount(monthlyResult, period, paidDays)
+  const grossLabel = isB2B ? t.invoiceLabel : t.grossLabel
+  const resultLabel = inputType === "net" ? grossLabel : t.takeHomeLabel
+  const precision = period === "hour" || period === "day" ? 2 : 0
+  const formatInCurrency = (value: number, unit: Currency, decimals: number) =>
+    fmt(fromPLN(value, unit, rates), unit, decimals)
+  const otherCurrencies = currencies.filter((unit) => unit !== currency)
+  const periodEquivalents = (monthly: number) => {
+    const value = fromMonthlyAmount(monthly, period, paidDays)
+    return otherCurrencies.map((unit) => formatInCurrency(value, unit, precision)).join(" · ")
+  }
+  const hourlyEquivalents = (monthly: number) =>
+    currencies.map((unit) => formatInCurrency(monthly / hoursPerMonth, unit, 2)).join(" · ")
   const tone = isB2B ? "bg-contract-b2b" : "bg-contract-uop"
-  const textTone = isB2B ? "text-[#7541f3]" : "text-[#269ce9]"
+  const textTone = isB2B ? "text-[#7541f3]" : "text-action"
 
   return (
     <article
-      className={`flex min-w-0 flex-col gap-3 rounded-[16px] p-4 desktop:min-h-[310px] desktop:p-[18px] ${tone}`}
+      className={`flex min-w-0 flex-col gap-3 rounded-[16px] p-4 desktop:p-[18px] ${tone}`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className={`font-display text-sm font-medium ${textTone}`}>
-          {contract}
-        </h3>
-        <span className={`text-xs font-medium ${textTone}`}>
-          • {isB2B ? t.higherCash : t.moreProtection}
-        </span>
+      <h3 className={`font-display text-sm font-medium ${textTone}`}>{contract}</h3>
+      <div className="min-w-0">
+        <p className="break-words font-display text-[28px] font-bold leading-tight tabular-nums text-text-primary">
+          ≈ {formatInCurrency(periodResult, currency, precision)}
+        </p>
+        <p className="mt-1 text-sm leading-5 text-text-secondary">
+          {resultLabel} / {t.salaryPeriod[period]}
+        </p>
       </div>
-      <p className="font-display text-[28px] font-bold leading-tight tabular-nums text-text-primary">
-        ≈ {formattedHeadline} {headlineSuffix}
-        {period !== "month" && (
-          <span className="text-sm font-normal"> / {t.salaryPeriod[period]}</span>
-        )}
-      </p>
-      <p className="text-xs text-text-secondary">
-        {conversions(headlinePLN, ratePeriod ? 2 : 0)}
-      </p>
-      <p className="text-xs leading-4 text-text-secondary">
-        {t.monthlyAverage}
-        {period !== "month" && (
-          <> · {fmt(monthlyHeadlinePLN, "PLN", 2)} {headlineSuffix}</>
-        )}
-      </p>
       <p className="text-xs leading-4 text-text-secondary">{assumptions.join(" · ")}</p>
-      <div className="flex min-w-0 flex-col gap-2 text-[10px] font-normal text-text-secondary min-[360px]:text-[11px] desktop:text-xs">
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <span className="shrink-0 uppercase">{t.grossPerHour}</span>
-          <span className="min-w-0 whitespace-nowrap text-right tabular-nums text-text-primary">
-            {fmt(grossPLN / hoursPerMonth, "PLN", 2)} ·{" "}
-            {conversions(grossPLN / hoursPerMonth, 2)}
-          </span>
+      <MoneyBreakdown calculation={calculation} contract={contract} t={t}>
+        <div className="mt-3 space-y-2 border-t border-border pt-3 text-text-secondary">
+          {period !== "month" && (
+            <p>
+              {t.monthlyAverage} · {formatInCurrency(monthlyResult, currency, 2)} {resultLabel}
+            </p>
+          )}
+          <p className="font-medium text-text-primary">
+            {t.otherCurrencies} / {t.salaryPeriod[period]}
+          </p>
+          <dl className="space-y-1.5">
+            <div>
+              <dt className="first-letter:uppercase">{grossLabel}</dt>
+              <dd className="mt-0.5 break-words tabular-nums">{periodEquivalents(monthlyGross)}</dd>
+            </div>
+            <div>
+              <dt className="first-letter:uppercase">{t.takeHomeLabel}</dt>
+              <dd className="mt-0.5 break-words tabular-nums">{periodEquivalents(monthlyNet)}</dd>
+            </div>
+          </dl>
+          {period !== "hour" && (
+            <dl className="space-y-1.5">
+              <div>
+                <dt>{t.grossPerHour}</dt>
+                <dd className="mt-0.5 break-words tabular-nums">{hourlyEquivalents(monthlyGross)}</dd>
+              </div>
+              <div>
+                <dt>{t.netPerHour}</dt>
+                <dd className="mt-0.5 break-words tabular-nums">{hourlyEquivalents(monthlyNet)}</dd>
+              </div>
+            </dl>
+          )}
+          <p>{t.hourlyBasis(hoursPerMonth)}</p>
         </div>
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <span className="shrink-0 uppercase">{t.netPerHour}</span>
-          <span className="min-w-0 whitespace-nowrap text-right tabular-nums text-text-primary">
-            {fmt(netPLN / hoursPerMonth, "PLN", 2)} ·{" "}
-            {conversions(netPLN / hoursPerMonth, 2)}
-          </span>
-        </div>
-        <p>{t.hourlyBasis(hoursPerMonth)}</p>
-      </div>
-      <MoneyBreakdown calculation={calculation} contract={contract} t={t} />
+      </MoneyBreakdown>
     </article>
   )
 }

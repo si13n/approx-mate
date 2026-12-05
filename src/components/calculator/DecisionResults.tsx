@@ -5,7 +5,7 @@ import type {
   UoPCalculationResult,
 } from "../../lib/taxCalculations"
 import type { Translation } from "../../i18n/translations"
-import { fmt, fromPLN, toPLN } from "../../lib/formatting"
+import { fmt } from "../../lib/formatting"
 import type { Currency, InputType, Lang, SalaryInputPeriod } from "../../types"
 import { OfferResultCard } from "./OfferResultCard"
 import { RecruiterMessage } from "./RecruiterMessage"
@@ -35,13 +35,9 @@ interface DecisionResultsProps {
 const localeByLanguage = { en: "en-US", pl: "pl-PL", ua: "uk-UA" } satisfies Record<Lang, string>
 
 export function DecisionResults(props: DecisionResultsProps) {
-  const dailyPrecision = props.period === "day" && !Number.isInteger(props.amount) ? 2 : 0
-  const target = fmt(props.amount, props.currency, dailyPrecision)
-  const targetPLN = toPLN(props.amount, props.currency, props.rates)
-  const targetConversions = (["PLN", "USD", "EUR"] as Currency[])
-    .filter((currency) => currency !== props.currency)
-    .map((currency) => fmt(fromPLN(targetPLN, currency, props.rates), currency))
-    .join(" · ")
+  const isRate = props.period === "day" || props.period === "hour"
+  const precision = isRate && !Number.isInteger(props.amount) ? 2 : 0
+  const target = fmt(props.amount, props.currency, precision)
   const decisionLabel =
     props.inputType === "net" ? props.t.toTakeHome : props.t.offeredGross
   const { t, profile, paidDays, rateDate } = props
@@ -75,9 +71,6 @@ export function DecisionResults(props: DecisionResultsProps) {
         >
           {decisionLabel} {target} / {props.t.salaryPeriod[props.period]}
         </h2>
-        <p className="mt-2 text-sm text-text-secondary desktop:text-base">
-          {targetConversions}
-        </p>
         <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs leading-5 text-text-secondary">
           <li>{t.taxRulesYear(taxRules.year)}</li>
           <li>{t.monthlyAverageBasis}</li>
@@ -107,6 +100,7 @@ export function DecisionResults(props: DecisionResultsProps) {
           assumptions={b2bAssumptions}
           calculation={props.results.b2b}
           inputType={props.inputType}
+          currency={props.currency}
           period={props.period}
           paidDays={paidDays}
           rates={props.rates}
@@ -118,6 +112,7 @@ export function DecisionResults(props: DecisionResultsProps) {
           assumptions={uopAssumptions}
           calculation={props.results.uop}
           inputType={props.inputType}
+          currency={props.currency}
           period={props.period}
           paidDays={paidDays}
           rates={props.rates}

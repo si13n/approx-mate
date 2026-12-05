@@ -4,8 +4,8 @@ export interface Translation {
   targetQuestion: string
   desiredNet: string
   offeredGross: string
-  desiredNetDesc: string
-  offeredGrossDesc: string
+  takeHomeTargetMode: string
+  offeredPayMode: string
   amount: string
   homeGrossAmount: string
   homeGrossAmountRange: (min: string, max: string) => string
@@ -14,8 +14,7 @@ export interface Translation {
   editTaxProfile: string
   quickScenarios: string
   toTakeHome: string
-  higherCash: string
-  moreProtection: string
+  otherCurrencies: string
   grossPerHour: string
   netPerHour: string
   whereMoneyGoes: string
@@ -88,8 +87,8 @@ const en: Translation = {
   targetQuestion: "What do you want to know?",
   desiredNet: "Desired net",
   offeredGross: "Offered gross",
-  desiredNetDesc: "I know my take-home",
-  offeredGrossDesc: "I have an offer",
+  takeHomeTargetMode: "What I want to take home",
+  offeredPayMode: "What I’ve been offered",
   amount: "Amount",
   homeGrossAmount: "Monthly gross amount in PLN",
   homeGrossAmountRange: (min, max) => `Enter a whole amount from ${min} to ${max} PLN.`,
@@ -98,8 +97,7 @@ const en: Translation = {
   editTaxProfile: "Edit tax profile",
   quickScenarios: "Quick scenarios",
   toTakeHome: "To take home",
-  higherCash: "Higher cash",
-  moreProtection: "More protection",
+  otherCurrencies: "Other currencies",
   grossPerHour: "GROSS / H",
   netPerHour: "NET / H",
   whereMoneyGoes: "Where the money goes",
@@ -175,8 +173,8 @@ const pl: Translation = {
   targetQuestion: "Co chcesz obliczyć?",
   desiredNet: "Oczekiwane netto",
   offeredGross: "Oferowane brutto",
-  desiredNetDesc: "Znam kwotę na rękę",
-  offeredGrossDesc: "Mam ofertę",
+  takeHomeTargetMode: "Ile chcę na rękę",
+  offeredPayMode: "Ile mi zaoferowano",
   amount: "Kwota",
   homeGrossAmount: "Miesięczna kwota brutto w PLN",
   homeGrossAmountRange: (min, max) => `Podaj kwotę od ${min} do ${max} PLN w pełnych złotych.`,
@@ -185,8 +183,7 @@ const pl: Translation = {
   editTaxProfile: "Edytuj profil",
   quickScenarios: "Szybkie scenariusze",
   toTakeHome: "Aby otrzymać",
-  higherCash: "Więcej gotówki",
-  moreProtection: "Więcej ochrony",
+  otherCurrencies: "Inne waluty",
   grossPerHour: "BRUTTO / H",
   netPerHour: "NETTO / H",
   whereMoneyGoes: "Podział wynagrodzenia",
@@ -261,8 +258,8 @@ const ua: Translation = {
   targetQuestion: "Що ви хочете розрахувати?",
   desiredNet: "Бажане нетто",
   offeredGross: "Запропоноване брутто",
-  desiredNetDesc: "Знаю суму на руки",
-  offeredGrossDesc: "Маю пропозицію",
+  takeHomeTargetMode: "Скільки хочу на руки",
+  offeredPayMode: "Скільки мені запропонували",
   amount: "Сума",
   homeGrossAmount: "Місячна сума брутто в PLN",
   homeGrossAmountRange: (min, max) => `Введіть цілу суму від ${min} до ${max} PLN.`,
@@ -271,8 +268,7 @@ const ua: Translation = {
   editTaxProfile: "Редагувати профіль",
   quickScenarios: "Швидкі сценарії",
   toTakeHome: "Щоб отримувати",
-  higherCash: "Більше коштів",
-  moreProtection: "Більше захисту",
+  otherCurrencies: "Інші валюти",
   grossPerHour: "БРУТТО / ГОД",
   netPerHour: "НЕТТО / ГОД",
   whereMoneyGoes: "Розподіл коштів",

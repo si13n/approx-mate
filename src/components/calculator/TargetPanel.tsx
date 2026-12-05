@@ -4,6 +4,7 @@ import type { Translation } from "../../i18n/translations"
 import { SYM } from "../../lib/formatting"
 import { fromMonthlyAmount, MAX_MONTHLY_PLN_SLIDER_AMOUNT } from "../../lib/salaryPeriod"
 import type { Currency, InputType, SalaryInputPeriod } from "../../types"
+import { Button } from "../ui/Button"
 
 export interface QuickScenario {
   label: string
@@ -93,30 +94,23 @@ export function TargetPanel(props: TargetPanelProps) {
         className="grid grid-cols-2 gap-2"
       >
         {([
-          ["net", props.t.desiredNet, props.t.desiredNetDesc],
-          ["gross", props.t.offeredGross, props.t.offeredGrossDesc],
-        ] as const).map(([value, label, description]) => {
-          const selected = props.inputType === value
-          return (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => props.onInputTypeChange(value)}
-              className={`min-w-0 rounded-[10px] px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                selected ? "bg-[#e6f2ff]" : "hover:bg-white/70"
-              }`}
-            >
-              <span className="block truncate text-[15px] font-semibold text-text-primary">
-                {label}
-              </span>
-              <span className="mt-0.5 block truncate text-[11px] font-normal text-text-secondary">
-                {description}
-              </span>
-            </button>
-          )
-        })}
+          ["net", props.t.takeHomeTargetMode],
+          ["gross", props.t.offeredPayMode],
+        ] as const).map(([value, label]) => (
+          <label key={value} className="relative min-w-0 cursor-pointer">
+            <input
+              className="peer sr-only"
+              name="salary-calculation-mode"
+              type="radio"
+              value={value}
+              checked={props.inputType === value}
+              onChange={() => props.onInputTypeChange(value)}
+            />
+            <span className="flex h-full min-h-11 items-center rounded-[10px] border border-border-subtle px-3 py-2.5 text-left text-sm font-semibold leading-5 text-text-primary transition-colors hover:bg-white/70 peer-checked:border-[#bdd7f5] peer-checked:bg-[#e6f2ff] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+              {label}
+            </span>
+          </label>
+        ))}
       </div>
 
       <div className="flex min-w-0 items-center gap-3">
@@ -150,7 +144,7 @@ export function TargetPanel(props: TargetPanelProps) {
               onChange={(event) =>
                 props.onCurrencyChange(event.target.value as Currency)
               }
-              className="appearance-none bg-transparent py-2 pl-0 pr-3.5 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="min-h-11 min-w-11 appearance-none bg-transparent py-2 pl-0 pr-3.5 outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <option value="USD">USD</option>
               <option value="EUR">EUR</option>
@@ -172,7 +166,7 @@ export function TargetPanel(props: TargetPanelProps) {
               onChange={(event) =>
                 props.onPeriodChange(event.target.value as SalaryInputPeriod)
               }
-              className="max-w-[70px] appearance-none bg-transparent py-2 pl-0 pr-3.5 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="min-h-11 min-w-11 max-w-[80px] appearance-none bg-transparent py-2 pl-0 pr-3.5 outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <option value="month">{props.t.salaryPeriod.month}</option>
               <option value="year">{props.t.salaryPeriod.year}</option>
@@ -193,7 +187,7 @@ export function TargetPanel(props: TargetPanelProps) {
         <label className="flex items-center justify-between gap-2 text-sm text-text-secondary">
           {props.t.paidDaysPerMonth}
           <select
-            className="min-h-10 rounded-control border border-border-subtle bg-white px-2 text-text-primary focus-visible:outline-2 focus-visible:outline-primary"
+            className="min-h-11 rounded-control border border-border-subtle bg-white px-2 text-text-primary focus-visible:outline-2 focus-visible:outline-primary"
             value={props.paidDays}
             onChange={(event) => props.onPaidDaysChange(Number(event.target.value))}
           >
@@ -235,7 +229,7 @@ export function TargetPanel(props: TargetPanelProps) {
                 key={scenario.label}
                 type="button"
                 onClick={() => props.onQuickScenario(scenario)}
-                className={`min-h-10 min-w-0 whitespace-nowrap rounded-[10px] border px-1 text-[10px] font-normal transition-colors focus-visible:outline-2 focus-visible:outline-primary min-[360px]:text-[11px] desktop:text-xs ${
+                className={`min-h-11 min-w-0 whitespace-nowrap rounded-[10px] border px-1 text-[10px] font-normal transition-colors focus-visible:outline-2 focus-visible:outline-primary min-[360px]:text-[11px] desktop:text-xs ${
                   selected
                     ? "border-[#bdd7f5] bg-[#eef6ff] text-text-primary"
                     : "border-border-subtle bg-white text-text-secondary hover:border-[#aeb9d5]"
@@ -253,15 +247,13 @@ export function TargetPanel(props: TargetPanelProps) {
           <h3 className="text-sm font-semibold text-text-primary tablet:text-[15px]">
             {props.t.taxProfile}
           </h3>
-          <button
-            type="button"
-            onClick={props.onEditProfile}
-            className="shrink-0 border-b border-dashed border-current text-xs font-normal leading-4 text-text-primary hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            {props.t.editTaxProfile} →
-          </button>
+          <Button variant="ghost" onClick={props.onEditProfile} className="shrink-0">
+            <span className="underline decoration-dashed underline-offset-4">
+              {props.t.editTaxProfile}
+            </span>
+          </Button>
         </div>
-        <p className="mt-2 whitespace-nowrap text-[10px] leading-4 text-text-secondary min-[360px]:text-[11px] desktop:text-xs">
+        <p className="text-[10px] leading-4 text-text-secondary min-[360px]:text-[11px] desktop:text-xs">
           {rateLabel} · {zusLabel} · {uopLabel}
           {props.profile.uop.ppkEnabled ? " · PPK" : ""}
         </p>

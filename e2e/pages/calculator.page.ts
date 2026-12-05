@@ -15,7 +15,7 @@ export class CalculatorPage extends BasePage {
     super(page)
     this.amountInput = page.getByLabel('Amount', { exact: true })
     this.currencySelect = page.getByLabel('Currency')
-    this.grossMode = page.getByRole('radio', { name: /Offered gross/ })
+    this.grossMode = page.getByRole('radio', { name: 'What I’ve been offered' })
     this.twentyThousandGrossScenario = page.getByRole('button', {
       name: '20k PLN gross',
     })
