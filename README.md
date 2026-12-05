@@ -28,7 +28,7 @@ Set `OPENAI_API_KEY` as a secret on the `approx-mate` Worker. For local Worker d
 
 Vacancy text is sent to OpenAI when the user submits the form. Requests use `store: false`; ApproxMate does not cache analysis or include the input or analysis in its analytics. The Worker has an input cap, a provider deadline, and a per-client rate limit. The sample works without a key.
 
-The regular test suite uses a mocked provider. Set `OPENAI_API_KEY` in the test process and run `JOB_XRAY_LIVE_EVAL=1 pnpm exec vitest run worker/jobAnalysis.eval.test.ts` to evaluate the model on synthetic English and Polish vacancies.
+The regular test suite uses a mocked provider. Run the opt-in [Job X-Ray evaluation](./docs/JOB_XRAY_EVALUATION.md) to measure the live system on a labelled English and Polish dataset.
 
 ## Development
 

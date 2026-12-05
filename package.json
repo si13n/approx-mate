@@ -18,7 +18,8 @@
     "test:ui": "vitest --ui",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:headed": "playwright test --headed"
+    "test:e2e:headed": "playwright test --headed",
+    "eval:job-xray": "vitest run --config eval/job-xray/vitest.config.ts"
   },
   "dependencies": {
     "react": "^19.0.0",
