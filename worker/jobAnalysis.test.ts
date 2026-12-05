@@ -71,6 +71,29 @@ describe("job analysis worker", () => {
     expect(format.schema.properties.details.additionalProperties).toBe(false)
   })
 
+  it("does not treat a Polish language level as years of experience", async () => {
+    const vacancy = "Koordynator recepcji w Łodzi. Wymagane: angielski B2."
+    const found = (quote: string) => ({ status: "present" as const, evidence: [quote] })
+    const { details } = richJobFixture.expected
+    const empty = withoutEvidence("not_mentioned")
+    const emptyDetails = Object.fromEntries(Object.keys(details.facts).map((key) => [key, empty.title]))
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(provider({
+      ...empty,
+      details: {
+        ...details,
+        facts: { ...details.facts, ...emptyDetails, experience: found("angielski B2") },
+        required: ["angielski B2"],
+      },
+    }))
+    const response = await getJobAnalysisResponse(request({ kind: "text", value: vacancy }), environment(), fetcher)
+    expect(await response.json()).toMatchObject({
+      analysis: { details: {
+        facts: { experience: { status: "not_mentioned", evidence: [] } },
+        required: ["angielski B2"],
+      } },
+    })
+  })
+
   it("drops invented quotes and downgrades unsupported conflicts", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(provider({
       ...first.expected,

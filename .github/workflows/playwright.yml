@@ -35,6 +35,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check types and run unit tests
+        run: pnpm type-check && pnpm test:run
+
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 

@@ -1,0 +1,96 @@
+# Job X-Ray evaluation
+
+The golden dataset contains eight fixed synthetic vacancies and two public URL checks. It covers English and Polish, technical and non-technical roles, B2B and UoP, remote, hybrid and on-site work, four pay periods, ranges, missing pay and contradictory terms. The golden labels live separately from the Worker unit-test fixtures in [cases.ts](../eval/job-xray/cases.ts).
+
+## Run the evaluation
+
+Use Node 22 or later. To test the deployed API and both live URL sources, run:
+
+```bash
+JOB_XRAY_EVAL_ENDPOINT=https://approxmate.me/api/job-analysis pnpm eval:job-xray
+```
+
+Without an endpoint override, the evaluator targets the local Worker at `http://127.0.0.1:8787/api/job-analysis`. API requests are paced at 16 seconds by default to stay within the Job X-Ray quota. Public vacancies may change, expire or return blocked responses. Review any failed URL before updating its label or replacing it with a freshly verified listing.
+
+To measure the model directly, set `OPENAI_API_KEY` in the shell and run:
+
+```bash
+JOB_XRAY_EVAL_MODE=model pnpm eval:job-xray
+```
+
+Model mode uses the production adapter on the eight text cases. It reads usage from the provider response and reports estimated costs for GPT-5.4 mini using [standard input, cached input and output rates](https://developers.openai.com/api/docs/models/gpt-5.4-mini). Use `OPENAI_JOB_XRAY_MODEL` to compare another model. An unpriced model still reports measured token usage. Provider usage and cost estimates are available in model mode. Neither mode prints source text, evidence excerpts or API keys.
+
+Set `JOB_XRAY_EVAL_OUTPUT` to write a Markdown report. Reports show failed gates by default and return a failing exit code if the endpoint yields zero successful requests. Set `JOB_XRAY_EVAL_ENFORCE=1` to fail on any quality gate. Live requests only run via the explicit evaluation command.
+
+## How the report is scored
+
+| Measure | Method |
+| --- | --- |
+| Schema | Every case needs HTTP 200 and the expanded `JobAnalysis` shape. An unreadable URL counts as a failed case. |
+| Compensation | Compare salary status, exact quoted numeric amounts, currency, pay period and gross or invoice basis where labelled. |
+| Critical fields | Aggregate compensation, contract, location and work-mode checks where labels exist. |
+| Seniority and experience | Check the status and expected wording for each labelled field. |
+| Requirements and benefits | Precision is the share of returned snippets matching a labelled concept. Recall is the share of labelled concepts found. Required and preferred use separate labels. |
+| Contradictions | Compare the set of fields marked as conflicting against the labelled set. |
+| Evidence | For text inputs, check all returned excerpts independently against the exact supplied text after whitespace and Unicode normalization. Public URL checks validate handoff to the source and require evidence for asserted critical fields. They use current public pages and do not independently compare every quote to a captured copy. |
+| Latency | Report nearest-rank p50 and p95 across HTTP 200 responses. Failed requests retain their individual timings. |
+
+The quality gates require 100% schema validity, 100% exact compensation on fixed text cases, at least 95% accuracy on critical fields overall, and zero unsupported critical facts or non-verbatim text quotes. Source grounding checks whether a quote appears in the source. Label accuracy checks the meaning of the selected quote for the fixture. The result describes this small labelled sample.
+
+## Production baseline on 2026-12-05
+
+Measured against the deployed `/api/job-analysis` at commit `2a0da4f`, before the experience fix in this change. All eight text responses passed the required compensation checks. The Polish reception vacancy exposed a language-level classification error: the model treated `angielski B2` as an experience duration. The Worker now filters experience evidence for a duration and a deterministic regression test covers this case.
+
+The Lever vacancy succeeded. The Pracuj vacancy returned `JOB_SOURCE_UNREADABLE`. A separate direct request to that listing from the evaluation environment returned HTTP 403. This single URL failure counts against the schema and critical-field gates. The test remains in the dataset so the result reflects the failure.
+
+| Case | Input | Language | Sector | HTTP | Time (ms) | Outcome |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| en-tech-hybrid | text | EN | tech | 200 | 5312 | All checks passed |
+| en-nontech-day-rate | text | EN | non-tech | 200 | 4169 | All checks passed |
+| en-nontech-salary-omitted | text | EN | non-tech | 200 | 4365 | All checks passed |
+| en-tech-conflicting-annual-pay | text | EN | tech | 200 | 4061 | All checks passed |
+| pl-tech-hourly-invoice | text | PL | tech | 200 | 3927 | All checks passed |
+| pl-nontech-monthly-gross | text | PL | non-tech | 200 | 4149 | Experience |
+| pl-tech-ambiguous-pay | text | PL | tech | 200 | 4166 | All checks passed |
+| pl-nontech-conflicting-location-mode | text | PL | non-tech | 200 | 4268 | All checks passed |
+| en-lever | url | EN | tech | 200 | 7118 | All checks passed |
+| pl-pracuj | url | PL | tech | 422 | 2529 | JOB_SOURCE_UNREADABLE |
+
+| Metric | Result |
+| --- | ---: |
+| Schema | 9/10 (90.0%) |
+| Contract | 8/9 (88.9%) |
+| Location | 9/10 (90.0%) |
+| Work mode | 9/10 (90.0%) |
+| Seniority | 8/9 (88.9%) |
+| Experience | 7/8 (87.5%) |
+| Salary status | 8/9 (88.9%) |
+| Salary amounts | 6/7 (85.7%) |
+| Salary currency | 6/7 (85.7%) |
+| Salary period | 6/7 (85.7%) |
+| Salary basis | 6/7 (85.7%) |
+| Contradictions | 8/8 (100.0%) |
+| required recall | 11/11 (100.0%) |
+| required precision | 11/11 (100.0%) |
+| preferred recall | 5/5 (100.0%) |
+| preferred precision | 5/5 (100.0%) |
+| benefits recall | 6/6 (100.0%) |
+| benefits precision | 6/6 (100.0%) |
+| risks recall | 1/1 (100.0%) |
+| risks precision | 1/1 (100.0%) |
+| Verbatim quotes | 108/108 (100.0%) |
+| Critical facts with evidence | 32/32 (100.0%) |
+| preferred absence | 3/3 (100.0%) |
+| benefits absence | 2/2 (100.0%) |
+| Source link | 1/2 (50.0%) |
+
+Successful-response latency (n=9): p50 4169 ms, p95 7118 ms.
+
+OpenAI cost: unavailable for this run.
+
+| Quality gate | Status | Result |
+| --- | --- | --- |
+| 100% valid responses | Fail | 9/10 (90.0%) |
+| 100% exact compensation terms on text fixtures | Pass | 24/24 (100.0%) |
+| At least 95% critical-field accuracy | Fail | 58/66 (87.9%) |
+| No unsupported critical facts or non-verbatim text quotes | Pass | 0 unsupported, 108/108 (100.0%) text quotes verified |

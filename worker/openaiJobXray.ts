@@ -66,6 +66,7 @@ const instructions = [
   "If figures clearly apply to different pay periods or contracts, preserve the distinction. Mark incompatible terms for the same offer as conflict and quote both.",
   "In details.facts, salaryCurrencyPeriod requires both currency and pay period, and salaryBasis requires explicit gross, net or invoice wording. VariablePay means bonus, commission or equity terms. Do not infer these.",
   "Extract seniority, years of experience, workArrangement (office cadence or remote geography), hours (hours or shifts), team or reporting line, hiring stages, and start or probation only when stated.",
+  "Experience means an explicit work-experience duration. Language proficiency such as B2 belongs to qualifications, not experience.",
   "In details list the most useful exact short excerpts for required skills or qualifications, preferred qualifications, responsibilities, and benefits. Required and preferred need explicit wording. Use up to five excerpts per list.",
   "For risks include only passages explicitly describing material conditions such as an unpaid assignment, on-call hours, or mandatory travel. Do not add judgments or candidate-fit claims.",
   "Mark incomplete or vague information as ambiguous. For not_mentioned, use an empty evidence array. Only quote explicit terms in the listing.",
@@ -107,6 +108,9 @@ function findEvidence(quote: string, source: string): string | undefined {
   if (inner && source.includes(inner)) return inner
 }
 
+// Experience is the quoted duration of work experience. Language levels are qualifications.
+const experienceUnit = /(?<!\p{L})(?:years?|yrs?|months?|lat|lata|roku|rok|miesiąc(?:e)?|miesięcy|рок(?:у|и|ів)|рік|місяц(?:ь|і|ів))(?!\p{L})/iu
+
 function groundEvidence(analysis: JobAnalysis, vacancy: string): JobAnalysis {
   const source = comparable(vacancy)
   const quotes = (items: string[]) => [...new Set(items.flatMap((quote) => findEvidence(quote, source) ?? []))]
@@ -130,7 +134,17 @@ function groundEvidence(analysis: JobAnalysis, vacancy: string): JobAnalysis {
     risks: quotes(details.risks),
   }
   if (verifiedDetails) {
-    for (const field of jobDetailFields) verifiedDetails.facts[field] = verified(verifiedDetails.facts[field])
+    for (const field of jobDetailFields) {
+      const fact = verifiedDetails.facts[field]
+      if (field === "experience" && fact.evidence.length > 0) {
+        const evidence = fact.evidence.filter((quote) => experienceUnit.test(quote))
+        verifiedDetails.facts.experience = evidence.length > 0
+          ? verified({ ...fact, evidence })
+          : { status: "not_mentioned", evidence: [] }
+      } else {
+        verifiedDetails.facts[field] = verified(fact)
+      }
+    }
     verifiedDetails.preferred = verifiedDetails.preferred.filter((quote) => !verifiedDetails.required.includes(quote))
   }
 
