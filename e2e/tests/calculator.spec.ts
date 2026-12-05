@@ -10,7 +10,7 @@ test('calculator applies a gross PLN scenario and shows both contract results', 
 
   await expect(calculatorPage.amountInput).toHaveValue('20,000')
   await expect(calculatorPage.currencySelect).toHaveValue('PLN')
-  await expect(calculatorPage.grossMode).toHaveAttribute('aria-checked', 'true')
+  await expect(calculatorPage.grossMode).toBeChecked()
   await expect(calculatorPage.resultHeading).toContainText(
     'Offered gross 20,000 PLN / month',
   )
@@ -60,6 +60,7 @@ test('recalculates a daily offer when the paid days change on mobile', async ({
   await expect(paidDays).toHaveValue('20')
   await expect(calculatorPage.resultHeading).toHaveText('Offered gross €400 / day')
   const b2bCard = page.getByRole('article').filter({ has: calculatorPage.b2bResult })
+  await b2bCard.locator('summary').click()
   const monthlyTakeHome = b2bCard.getByText(/^Monthly average · /)
   const previous = await monthlyTakeHome.textContent()
 
@@ -72,4 +73,46 @@ test('recalculates a daily offer when the paid days change on mobile', async ({
   await period.selectOption('month')
   await expect(calculatorPage.amountInput).toHaveValue('7,200')
   await expect(paidDays).toHaveCount(0)
+})
+
+test('prioritizes the selected currency and period and fits both result cards on mobile', async ({
+  calculatorPage,
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await calculatorPage.goto()
+  const netMode = page.getByRole('radio', { name: 'What I want to take home' })
+  await expect(netMode).toBeChecked()
+  await netMode.press('ArrowRight')
+  await expect(calculatorPage.grossMode).toBeChecked()
+  await calculatorPage.currencySelect.selectOption('EUR')
+  await page.getByRole('combobox', { name: 'Salary period' }).selectOption('year')
+
+  const cards = [calculatorPage.b2bResult, calculatorPage.uopResult].map((heading) =>
+    page.getByRole('article').filter({ has: heading }),
+  )
+  const disclosures = cards.map((card) => card.locator('summary'))
+  const actions = [
+    page.getByRole('button', { name: 'Edit tax profile' }),
+    page.getByRole('button', { name: 'Copy', exact: true }),
+    ...disclosures,
+  ]
+  for (const action of actions) {
+    const bounds = await action.boundingBox()
+    expect(bounds?.height).toBeGreaterThanOrEqual(44)
+    expect(bounds?.width).toBeGreaterThanOrEqual(44)
+  }
+
+  for (const [index, card] of cards.entries()) {
+    await expect(card.getByText(/^≈ €[\d,.]+$/)).toBeVisible()
+    await expect(card.getByText('take-home / year')).toBeVisible()
+    await expect(card.getByText('Other currencies / year')).toBeHidden()
+    await expect(card.getByText('GROSS / H')).toBeHidden()
+    await disclosures[index].press('Enter')
+    await expect(card.getByText('Other currencies / year')).toBeVisible()
+    await expect(card.getByText('GROSS / H')).toBeVisible()
+    await expect(card.getByText('Where the money goes', { exact: true })).toBeVisible()
+    expect(await card.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(390)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
