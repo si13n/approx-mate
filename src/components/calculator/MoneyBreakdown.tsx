@@ -40,11 +40,15 @@ export function MoneyBreakdown({
   contract,
   t,
   children,
+  expanded,
+  onToggle,
 }: {
   calculation: Calculation
   contract: "B2B" | "UoP"
   t: Translation
   children?: ReactNode
+  expanded?: boolean
+  onToggle?: () => void
 }) {
   const breakdown = getMonthlyBreakdown(calculation)
   const isB2B = contract === "B2B"
@@ -83,8 +87,12 @@ export function MoneyBreakdown({
           {t.contributionShortfall} {fmt(breakdown.shortfall, "PLN", 2)}
         </p>
       )}
-      <details className="group text-xs leading-4">
+      <details className="group text-xs leading-4" open={expanded}>
         <summary
+          onClick={onToggle && ((event) => {
+            event.preventDefault()
+            onToggle()
+          })}
           className={`flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-control px-2 text-xs font-medium hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden ${isB2B ? "text-[#7541f3]" : "text-action"}`}
         >
           {t.seeCalculation}

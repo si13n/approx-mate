@@ -55,7 +55,7 @@ export function CalculatorPage({
   const [copied, setCopied] = useState(false)
   const [taxProfileOpen, setTaxProfileOpen] = useState(false)
   const { rates, effectiveDate } = useExchangeRates()
-  const { profile, updateProfile, isLoaded } = useTaxProfile()
+  const { profile, updateProfile } = useTaxProfile()
   const t = translations[lang]
   const amount = Number.parseFloat(rawAmount) || 0
   const hoursPerMonth = HOURS_PER_MONTH
@@ -101,7 +101,6 @@ export function CalculatorPage({
   }, [amount])
 
   const results = useMemo(() => {
-    if (!isLoaded) return null
     const monthlyAmount = toMonthlyAmount(amount, period, paidDays)
     const monthlyPLN =
       monthlyAmount > 0 ? toPLN(monthlyAmount, currency, rates) : 0
@@ -115,7 +114,7 @@ export function CalculatorPage({
         : calculateUoPFromNet(monthlyPLN, profile)
 
     return { b2b, uop }
-  }, [amount, currency, inputType, isLoaded, paidDays, period, profile, rates])
+  }, [amount, currency, inputType, paidDays, period, profile, rates])
 
   const recruiterMessage = useMemo(() => {
     const type =
@@ -173,71 +172,57 @@ export function CalculatorPage({
           }}
         />
         <AppShell>
-          {results ? (
-            <CalculatorWorkspace
-              importedContract={jobOffer?.contract}
-              rawAmount={rawAmount}
-              amount={amount}
-              currency={currency}
-              inputType={inputType}
-              period={period}
-              paidDays={paidDays}
-              sliderValue={sliderValue}
-              profile={profile}
-              quickScenarios={quickScenarios}
-              t={t}
-              rates={rates}
-              rateDate={effectiveDate}
-              lang={lang}
-              results={results}
-              hoursPerMonth={hoursPerMonth}
-              recruiterMessage={recruiterMessage}
-              copied={copied}
-              onAmountChange={setRawAmount}
-              onSliderChange={setSliderValue}
-              onPaidDaysChange={setPaidDays}
-              onCurrencyChange={(nextCurrency) => {
-                setCurrency(nextCurrency)
-                trackCurrencyChanged(nextCurrency)
-              }}
-              onInputTypeChange={(nextInputType) => {
-                setInputType(nextInputType)
-                trackModeChanged(nextInputType)
-              }}
-              onPeriodChange={(nextPeriod) => {
-                const converted = convertSalaryPeriod(
-                  amount,
-                  period,
-                  nextPeriod,
-                  paidDays,
-                )
-                const rounded =
-                  nextPeriod === "hour" || nextPeriod === "day"
-                    ? Math.round(converted * 100) / 100
-                    : Math.round(converted)
-                setRawAmount(String(rounded))
-                setSliderValue(rounded)
-                setPeriod(nextPeriod)
-              }}
-              onQuickScenario={applyScenario}
-              onEditProfile={openTaxProfile}
-              onCopy={() => {
-                void copyRecruiterMessage()
-              }}
-            />
-          ) : (
-            <main
-              className="flex min-h-[60vh] items-center justify-center"
-              role="status"
-              aria-live="polite"
-            >
-              <span
-                className="size-8 animate-spin rounded-full border-2 border-border border-t-primary"
-                aria-hidden="true"
-              />
-              <span className="sr-only">{t.loadingCalculator}</span>
-            </main>
-          )}
+          <CalculatorWorkspace
+            importedContract={jobOffer?.contract}
+            rawAmount={rawAmount}
+            amount={amount}
+            currency={currency}
+            inputType={inputType}
+            period={period}
+            paidDays={paidDays}
+            sliderValue={sliderValue}
+            profile={profile}
+            quickScenarios={quickScenarios}
+            t={t}
+            rates={rates}
+            rateDate={effectiveDate}
+            lang={lang}
+            results={results}
+            hoursPerMonth={hoursPerMonth}
+            recruiterMessage={recruiterMessage}
+            copied={copied}
+            onAmountChange={setRawAmount}
+            onSliderChange={setSliderValue}
+            onPaidDaysChange={setPaidDays}
+            onCurrencyChange={(nextCurrency) => {
+              setCurrency(nextCurrency)
+              trackCurrencyChanged(nextCurrency)
+            }}
+            onInputTypeChange={(nextInputType) => {
+              setInputType(nextInputType)
+              trackModeChanged(nextInputType)
+            }}
+            onPeriodChange={(nextPeriod) => {
+              const converted = convertSalaryPeriod(
+                amount,
+                period,
+                nextPeriod,
+                paidDays,
+              )
+              const rounded =
+                nextPeriod === "hour" || nextPeriod === "day"
+                  ? Math.round(converted * 100) / 100
+                  : Math.round(converted)
+              setRawAmount(String(rounded))
+              setSliderValue(rounded)
+              setPeriod(nextPeriod)
+            }}
+            onQuickScenario={applyScenario}
+            onEditProfile={openTaxProfile}
+            onCopy={() => {
+              void copyRecruiterMessage()
+            }}
+          />
           <RecommendedNext page="calculator" />
         </AppShell>
         <Footer t={t} />

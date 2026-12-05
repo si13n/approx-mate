@@ -103,16 +103,20 @@ test('prioritizes the selected currency and period and fits both result cards on
     expect(bounds?.width).toBeGreaterThanOrEqual(44)
   }
 
-  for (const [index, card] of cards.entries()) {
+  for (const card of cards) {
     await expect(card.getByText(/^≈ €[\d,.]+$/)).toBeVisible()
     await expect(card.getByText('take-home / year')).toBeVisible()
     await expect(card.getByText('Other currencies / year')).toBeHidden()
     await expect(card.getByText('GROSS / H')).toBeHidden()
-    await disclosures[index].press('Enter')
+    expect(await card.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(390)
+  }
+  await disclosures[0].press('Enter')
+  for (const card of cards) {
     await expect(card.getByText('Other currencies / year')).toBeVisible()
     await expect(card.getByText('GROSS / H')).toBeVisible()
     await expect(card.getByText('Where the money goes', { exact: true })).toBeVisible()
-    expect(await card.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(390)
   }
+  await disclosures[1].click()
+  for (const card of cards) await expect(card.getByText('Other currencies / year')).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })

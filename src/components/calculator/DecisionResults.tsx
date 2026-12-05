@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { jobXRayCopy } from "../../i18n/jobXRay"
 import { compareTranslations } from "../../i18n/compare"
 import { compareCalculatorOffer } from "../../lib/compareOfferHandoff"
@@ -41,6 +42,8 @@ interface DecisionResultsProps {
 const localeByLanguage = { en: "en-US", pl: "pl-PL", ua: "uk-UA" } satisfies Record<Lang, string>
 
 export function DecisionResults(props: DecisionResultsProps) {
+  const [calculationOpen, setCalculationOpen] = useState(false)
+  const toggleCalculation = () => setCalculationOpen((open) => !open)
   const isRate = props.period === "day" || props.period === "hour"
   const precision = isRate && !Number.isInteger(props.amount) ? 2 : 0
   const target = fmt(props.amount, props.currency, precision)
@@ -120,6 +123,8 @@ export function DecisionResults(props: DecisionResultsProps) {
       <div className="grid gap-5 desktop:grid-cols-2">
         <OfferResultCard
           contract="B2B"
+          calculationOpen={calculationOpen}
+          onToggleCalculation={toggleCalculation}
           compareLabel={compareLabel}
           onCompare={props.amount > 0 ? () => openComparison("B2B") : undefined}
           assumptions={b2bAssumptions}
@@ -134,6 +139,8 @@ export function DecisionResults(props: DecisionResultsProps) {
         />
         <OfferResultCard
           contract="UoP"
+          calculationOpen={calculationOpen}
+          onToggleCalculation={toggleCalculation}
           compareLabel={compareLabel}
           onCompare={props.amount > 0 ? () => openComparison("UoP") : undefined}
           assumptions={uopAssumptions}

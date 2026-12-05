@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 @theme {
@@ -35,11 +34,12 @@
   --color-border-subtle: #dbe0ed;
   --color-action-primary: #090a12;
 
-  --font-display: "Inter", sans-serif;
-  --font-body: "Inter", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --radius-control: 0.5rem;
   --radius-card: 1rem;
   --radius-panel: 1.5rem;
+  --shadow-panel: 0 8px 28px rgb(28 41 68 / 5%);
   --breakpoint-tablet: 48rem;
   --breakpoint-desktop: 75rem;
   --container-app: 84rem;
@@ -48,6 +48,10 @@
 * { box-sizing: border-box; }
 
 html, body { min-width: 320px; min-height: 100%; background: var(--color-page); }
+
+@media (min-width: 48rem) {
+  html { scrollbar-gutter: stable; }
+}
 
 body {
   margin: 0;
