@@ -1,32 +1,56 @@
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type FormEvent } from "react"
 import { Footer } from "../components/Footer"
 import { Header } from "../components/Header"
-import { Button } from "../components/ui/Button"
 import { JobXRayPreview } from "../components/job-xray/JobXRayPreview"
+import { JobXRayResult } from "../components/job-xray/JobXRayResult"
 import { RecommendedNext } from "../components/RecommendedNext"
+import { Button } from "../components/ui/Button"
+import { jobXRayCopy } from "../i18n/jobXRay"
 import { translations } from "../i18n/translations"
 import { trackLanguageChanged } from "../lib/analytics"
+import { MAX_JOB_TEXT_LENGTH, type JobAnalysis, type JobAnalysisError } from "../lib/jobAnalysis"
+import { requestJobAnalysis } from "../lib/jobAnalysisClient"
 import type { Lang } from "../types"
 import "./JobXRayPage.css"
+
+type View =
+  | { type: "idle" | "sample" | "pending" }
+  | { type: "error"; error: JobAnalysisError }
+  | { type: "result"; analysis: JobAnalysis }
 
 export function JobXRayPage() {
   const [lang, setLang] = useState<Lang>("en")
   const [jobSource, setJobSource] = useState("")
+  const [view, setView] = useState<View>({ type: "idle" })
+  const inFlight = useRef(false)
   const t = translations[lang]
+  const copy = jobXRayCopy[lang]
+  const pending = view.type === "pending"
+  const sample = view.type === "sample"
 
-  const handleAnalyze = (event: FormEvent<HTMLFormElement>) => {
+  async function handleAnalyze(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (inFlight.current || !jobSource.trim()) return
+
+    inFlight.current = true
+    setView({ type: "pending" })
+    try {
+      const result = await requestJobAnalysis(jobSource)
+      setView("analysis" in result
+        ? { type: "result", analysis: result.analysis }
+        : { type: "error", error: result.error })
+    } finally {
+      inFlight.current = false
+    }
   }
 
   return (
-    <div className="xray-page flex min-h-screen flex-col bg-page pb-[25px] text-content desktop:pb-[46px]">
+    <div className="xray-page flex min-h-screen flex-col bg-page pb-[25px] text-content desktop:pb-[46px]" lang={lang === "ua" ? "uk" : lang}>
       <Header
         lang={lang}
         t={t}
         activePage="job-xray"
-        onHome={() => {
-          window.location.href = "/"
-        }}
+        onHome={() => { window.location.href = "/" }}
         onLanguageChange={(nextLang) => {
           setLang(nextLang)
           trackLanguageChanged(nextLang)
@@ -34,10 +58,7 @@ export function JobXRayPage() {
       />
 
       <main className="mx-auto w-[calc(100%-48px)] max-w-[1296px] flex-1 desktop:w-[calc(100%-144px)] desktop:px-6">
-        <section
-          className="pt-8 desktop:pt-11"
-          aria-labelledby="job-xray-heading"
-        >
+        <section className="pt-8 desktop:pt-11" aria-labelledby="job-xray-heading">
           <h1
             id="job-xray-heading"
             className="font-display text-[28px] font-bold leading-10 text-text-primary desktop:text-[40px] desktop:font-extrabold desktop:leading-12 desktop:tracking-[-1px]"
@@ -45,37 +66,50 @@ export function JobXRayPage() {
             <span className="desktop:hidden">{t.jobXRayHeadlineShort}</span>
             <span className="hidden desktop:inline">{t.jobXRayHeadline}</span>
           </h1>
-
-          <form
-            className="mt-5 flex h-[72px] items-center gap-2 rounded-2xl border border-border-subtle bg-surface py-2.5 pl-3.5 pr-2.5 desktop:mt-6 desktop:h-[76px] desktop:py-3 desktop:pl-5 desktop:pr-3"
-            onSubmit={handleAnalyze}
-          >
-            <label className="sr-only" htmlFor="job-xray-source">
-              {t.vacancyPlaceholder}
-            </label>
-            <input
-              id="job-xray-source"
-              type="text"
-              value={jobSource}
-              onChange={(event) => setJobSource(event.target.value)}
-              placeholder={t.vacancyPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-[13px] leading-5 text-text-primary outline-none placeholder:text-text-secondary desktop:text-[15px]"
-            />
-            <Button
-              type="submit"
-              variant="dark"
-              size="sm"
-              style={{ fontWeight: 400 }}
-              className="shrink-0 rounded-[10px] desktop:min-h-10 desktop:rounded-xl desktop:px-4 desktop:text-[15px]"
-            >
-              <span aria-hidden="true">✦</span>
-              <span className="desktop:hidden">{t.analyzeOfferShort}</span>
-              <span className="hidden desktop:inline">{t.analyzeOffer}</span>
-            </Button>
+          <form className="mt-5 desktop:mt-6" onSubmit={handleAnalyze}>
+            <div className="flex flex-col gap-2 rounded-2xl border border-border-subtle bg-surface p-2.5 focus-within:border-primary tablet:flex-row tablet:items-end desktop:p-3">
+              <label className="sr-only" htmlFor="job-xray-source">{copy.placeholder}</label>
+              <textarea
+                id="job-xray-source"
+                rows={3}
+                maxLength={MAX_JOB_TEXT_LENGTH}
+                value={jobSource}
+                readOnly={pending}
+                onChange={(event) => {
+                  setJobSource(event.target.value)
+                  if (view.type === "error" || view.type === "result") setView({ type: "idle" })
+                }}
+                placeholder={copy.placeholder}
+                aria-describedby="job-xray-disclosure"
+                className="w-full min-w-0 flex-1 resize-y rounded-lg bg-transparent px-2 py-1 text-sm leading-5 text-text-primary outline-none placeholder:text-text-secondary desktop:text-[15px]"
+              />
+              <Button type="submit" variant="dark" disabled={pending || !jobSource.trim()} className="shrink-0 self-end">
+                <span aria-hidden="true">✦</span>
+                {view.type === "error" ? copy.retry : t.analyzeOffer}
+              </Button>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+              <p id="job-xray-disclosure" className="text-xs leading-5 text-text-secondary">{copy.disclosure}</p>
+              {(view.type === "idle" || view.type === "error" || sample) && (
+                <Button variant="ghost" onClick={() => setView({ type: sample ? "idle" : "sample" })} className="-ml-4 tablet:ml-0">
+                  {sample ? copy.hideSample : copy.showSample}
+                </Button>
+              )}
+            </div>
           </form>
         </section>
 
-        <JobXRayPreview />
+        {pending && <p className="mt-4 text-sm text-text-secondary" role="status">{copy.loading}</p>}
+        {view.type === "error" && <p className="mt-4 text-sm text-danger" role="alert">{copy.errors[view.error]}</p>}
+        {sample && (
+          <div className="mt-4">
+            <p className="text-sm font-semibold">{copy.sample}</p>
+            <p className="text-xs text-text-secondary">{copy.sampleNote}</p>
+            <JobXRayPreview />
+          </div>
+        )}
+        {view.type === "result" && <JobXRayResult analysis={view.analysis} lang={lang} />}
+
         <RecommendedNext page="job-xray" />
       </main>
 

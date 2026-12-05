@@ -1,4 +1,3 @@
-import { Button } from "../ui/Button"
 import locationIcon from "../../assets/job-xray/location.png"
 import workModeIcon from "../../assets/job-xray/work-mode.png"
 import contractIcon from "../../assets/job-xray/contract.png"
@@ -31,13 +30,8 @@ export function JobXRayPreview() {
     <section className="xray-results" aria-labelledby="xray-job-title" lang="en">
       <div className="xray-identity">
         <h2 id="xray-job-title">Senior Engineering Manager</h2>
-        <Button variant="ghost" size="sm" disabled className="xray-static-action xray-original">
-          <span className="xray-desktop-copy">View original offer ↗</span>
-          <span className="xray-mobile-copy">View offer ↗</span>
-        </Button>
         <p className="xray-source">
-          <span>Google</span>
-          <small>LinkedIn · 3 days ago</small>
+          <span>Example company</span>
         </p>
       </div>
 
@@ -56,7 +50,7 @@ export function JobXRayPreview() {
         </div>
         <section className="xray-summary" aria-labelledby="xray-summary-heading">
           <h3 id="xray-summary-heading"><span aria-hidden="true">✦</span> AI summary</h3>
-          <p>Strong leadership role with modern AI development.<br />Good fit if hybrid work and contract flexibility suit you.</p>
+          <p>Hybrid work and contract options are stated. The reporting line and on-call expectations are unclear.</p>
         </section>
       </div>
 
@@ -91,10 +85,6 @@ export function JobXRayPreview() {
         <h3 id="xray-questions-heading">Questions for the recruiter</h3>
         <div className="xray-questions-actions">
           <ol>{questions.map((question) => <li key={question}>{question}</li>)}</ol>
-          <Button variant="ghost" size="sm" disabled className="xray-static-action xray-copy">
-            <span className="xray-desktop-copy">Copy</span>
-            <span className="xray-mobile-copy">Copy questions →</span>
-          </Button>
         </div>
       </section>
     </section>

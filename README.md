@@ -16,7 +16,15 @@ Production: [approxmate.me](https://approxmate.me)
 - EN, PL, and UA interfaces.
 - Tax profile saved locally in the browser.
 
-The `/job-xray` screen always displays a responsive, static preview of the Figma design with fixed example data. The input does not analyze vacancies, and the preview actions are inactive; no analysis API is called.
+The `/job-xray` screen analyzes pasted vacancy descriptions and shows evidence from the source for compensation, contract, work mode, and location. The sample can be opened independently. Vacancy links are a later scope in [Job X-Ray #29](https://github.com/si13n/approx-mate/issues/29).
+
+### Job X-Ray configuration
+
+Set `OPENAI_API_KEY` as a secret on the `approx-mate` Worker. For local Worker development, set it in an ignored `.dev.vars` file. The default model is `gpt-5.4-mini-2026-03-17`. Set `OPENAI_JOB_XRAY_MODEL` as a Worker variable to use a different model with Responses API Structured Outputs.
+
+Vacancy text is sent to OpenAI when the user submits the form. Requests use `store: false`; ApproxMate does not cache analysis or include the input or analysis in its analytics. The Worker has an input cap, a provider deadline, and a per-client rate limit. The sample works without a key.
+
+The regular test suite uses a mocked provider. Set `OPENAI_API_KEY` in the test process and run `JOB_XRAY_LIVE_EVAL=1 pnpm exec vitest run worker/jobAnalysis.eval.test.ts` to evaluate the model on synthetic English and Polish vacancies.
 
 ## Development
 

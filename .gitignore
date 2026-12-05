@@ -4,6 +4,8 @@ build
 *.log
 .DS_Store
 .env
+.dev.vars
+.dev.vars.*
 .env.local
 .env.*.local
 dist-ssr

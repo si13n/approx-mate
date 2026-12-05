@@ -10,10 +10,8 @@ type Feature = "calculator" | "job-xray" | "compare"
 const recommendations = {
   "job-xray": {
     title: "Job X-Ray", icon: jobXRayIcon, tone: "blue",
-    description: "See the key details, skills and risks in a job offer.",
-    first: { label: "Offer Score", value: "78 / 100" },
-    second: { label: "Key details", value: "Skills & risks" },
-    separator: "→", action: "Open Job X-Ray →",
+    description: "Review compensation, contract and work setup from a vacancy description.",
+    action: "Open Job X-Ray →",
   },
   compare: {
     title: "Compare offers", icon: compareIcon, tone: "purple",
@@ -69,8 +67,8 @@ export function RecommendedNext({ page }: { page: keyof typeof pageFeatures }) {
                   <dl><dt>{card.second.label}</dt><dd>{card.second.value}</dd></dl>
                 </div>
               )}
-              {feature === "compare" ? (
-                <a href="/compare" className="recommendation-card__action flex items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">{card.action}</a>
+              {feature !== "calculator" ? (
+                <a href={`/${feature}`} className="recommendation-card__action flex items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">{card.action}</a>
               ) : (
                 <Button variant="ghost" disabled className="recommendation-card__action">{card.action}</Button>
               )}
