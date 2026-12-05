@@ -126,7 +126,10 @@ export function MoneyBreakdown({
             →
           </span>
         </summary>
-        <dl className="mt-2 space-y-1.5 border-t border-border pt-2">
+        <p className="mt-2 border-t border-border pt-2 text-text-secondary">
+          {t.monthlyAverage}
+        </p>
+        <dl className="mt-1.5 space-y-1.5">
           {rows.map((row) => (
             <div
               key={row.label}

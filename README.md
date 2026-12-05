@@ -7,10 +7,10 @@ Production: [approxmate.me](https://approxmate.me)
 ## Current functionality
 
 - Salary input as net or gross in PLN, USD, or EUR.
-- Monthly, yearly, and hourly periods.
+- Monthly, yearly, hourly, and daily periods with configurable paid days per month.
 - B2B and UoP calculations using the supported 2026 ruleset.
 - Editable tax profile: ryczałt rate, ZUS profile, KUP, and PPK.
-- Live NBP exchange rates with cached and fallback values.
+- Dated NBP exchange rates, with a label when built-in rates are used.
 - Recruiter message generator.
 - EN, PL, and UA interfaces.
 - Tax profile saved locally in the browser.
@@ -37,7 +37,7 @@ Deploy to Cloudflare Workers with `pnpm deploy`.
 
 ## Tax model
 
-Calculations are annual estimates divided by twelve, not payroll slips or tax advice. Only the 2026 ruleset is configured. See [Polish tax estimates](./docs/TAX_RULES_POLAND.md).
+Monthly values are annual estimates divided by twelve. The live calculator uses 2026 rules. See [Polish tax estimates](./docs/TAX_RULES_POLAND.md) for assumptions and 2027 readiness.
 
 ## Analytics
 

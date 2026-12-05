@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { DEFAULT_TAX_PROFILE, getTaxRules, type B2BZUSProfile, type TaxProfile, type UoPKUPType } from "../config/tax"
+import { TAX_2027 } from "../config/tax/2027"
 import { calculateB2BFromGross, calculateB2BFromNet, calculateUoPFromGross, calculateUoPFromNet } from "./taxCalculations"
 import { progressiveTax } from "./tax/core"
 import fixtures from "./tax/fixtures/2026.json"
@@ -106,6 +107,14 @@ describe("Input and year boundaries", () => {
     expect(() => getTaxRules(2027)).toThrow(/Unsupported tax year/)
     expect(() => calculateUoPFromGross(5000, DEFAULT_TAX_PROFILE, 2027)).toThrow(/Unsupported tax year/)
     expect(calculateUoPFromGross(5000, DEFAULT_TAX_PROFILE, 2026).taxYear).toBe(2026)
+  })
+  it("stages the verified 2027 ZUS amounts while health rates are pending", () => {
+    expect(TAX_2027.uop.socialContributionAnnualLimit).toBe(300_990)
+    expect(TAX_2027.b2b.zus.full.socialMonthly).toBeCloseTo(1_757.17, 2)
+    expect(TAX_2027.b2b.zus.full.labourFundMonthly).toBe(147.49)
+    expect(TAX_2027.b2b.zus.preferential.socialMonthly).toBeCloseTo(433.47, 2)
+    expect(TAX_2027.b2b.health).toBeNull()
+    expect(() => getTaxRules(2027)).toThrow(/awaiting B2B health contributions/)
   })
   it("does not mutate a shared saved profile", () => {
     const profile = Object.freeze({ b2b: Object.freeze({ ...DEFAULT_TAX_PROFILE.b2b }), uop: Object.freeze({ ...DEFAULT_TAX_PROFILE.uop }) })

@@ -217,7 +217,7 @@ export function TaxProfileModal({
         </div>
 
         <div className="tax-profile__note">
-          <span>{t.taxRulesNote}</span>
+          <span>{t.taxRulesNote(DEFAULT_TAX_RULES.year)}</span>
           <a
             href="https://www.podatki.gov.pl/"
             target="_blank"

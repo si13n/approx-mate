@@ -19,6 +19,7 @@ interface TargetPanelProps {
   currency: Currency
   inputType: InputType
   period: SalaryInputPeriod
+  paidDays: number
   sliderValue: number
   profile: TaxProfile
   quickScenarios: QuickScenario[]
@@ -28,8 +29,17 @@ interface TargetPanelProps {
   onCurrencyChange: (currency: Currency) => void
   onInputTypeChange: (type: InputType) => void
   onPeriodChange: (period: SalaryInputPeriod) => void
+  onPaidDaysChange: (days: number) => void
   onQuickScenario: (scenario: QuickScenario) => void
   onEditProfile: () => void
+}
+
+const paidDayOptions = Array.from({ length: 31 }, (_, index) => index + 1)
+const sliderSteps: Record<SalaryInputPeriod, number> = {
+  hour: 1,
+  day: 1,
+  month: 100,
+  year: 1200,
 }
 
 function formatEditableAmount(value: string) {
@@ -42,10 +52,11 @@ function formatEditableAmount(value: string) {
 export function TargetPanel(props: TargetPanelProps) {
   const monthlyMin = 1_000
   const monthlyMax = props.currency === "PLN" ? MAX_MONTHLY_PLN_SLIDER_AMOUNT : 10_000
-  const sliderMin = fromMonthlyAmount(monthlyMin, props.period)
-  const sliderMax = fromMonthlyAmount(monthlyMax, props.period)
-  const sliderStep =
-    props.period === "hour" ? 1 : props.period === "year" ? 1_200 : 100
+  const minimum = fromMonthlyAmount(monthlyMin, props.period, props.paidDays)
+  const maximum = fromMonthlyAmount(monthlyMax, props.period, props.paidDays)
+  const sliderMin = props.period === "day" ? Math.ceil(minimum) : minimum
+  const sliderMax = props.period === "day" ? Math.floor(maximum) : maximum
+  const sliderStep = sliderSteps[props.period]
   const progress =
     ((Math.min(Math.max(props.sliderValue, sliderMin), sliderMax) - sliderMin) /
       (sliderMax - sliderMin)) *
@@ -154,7 +165,7 @@ export function TargetPanel(props: TargetPanelProps) {
           </label>
           <label className="relative">
             <span className="sr-only">
-              {props.t.salaryPeriod[props.period]}
+              {props.t.salaryPeriodLabel}
             </span>
             <select
               value={props.period}
@@ -166,6 +177,7 @@ export function TargetPanel(props: TargetPanelProps) {
               <option value="month">{props.t.salaryPeriod.month}</option>
               <option value="year">{props.t.salaryPeriod.year}</option>
               <option value="hour">{props.t.salaryPeriod.hour}</option>
+              <option value="day">{props.t.salaryPeriod.day}</option>
             </select>
             <span
               className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-[10px]"
@@ -177,6 +189,19 @@ export function TargetPanel(props: TargetPanelProps) {
         </div>
       </div>
 
+      {props.period === "day" && (
+        <label className="flex items-center justify-between gap-2 text-sm text-text-secondary">
+          {props.t.paidDaysPerMonth}
+          <select
+            className="min-h-10 rounded-control border border-border-subtle bg-white px-2 text-text-primary focus-visible:outline-2 focus-visible:outline-primary"
+            value={props.paidDays}
+            onChange={(event) => props.onPaidDaysChange(Number(event.target.value))}
+          >
+            {paidDayOptions.map((days) => <option key={days}>{days}</option>)}
+          </select>
+        </label>
+      )}
+
       <input
         id="quick-amount"
         type="range"
@@ -185,7 +210,7 @@ export function TargetPanel(props: TargetPanelProps) {
         step={sliderStep}
         value={Math.min(Math.max(props.sliderValue, sliderMin), sliderMax)}
         onChange={(event) => {
-          const value = Number(event.target.value)
+          const value = Math.round(Number(event.target.value) * 100) / 100
           props.onSliderChange(value)
           props.onAmountChange(String(value))
         }}

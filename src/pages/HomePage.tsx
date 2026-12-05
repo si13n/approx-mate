@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { DEFAULT_TAX_PROFILE } from "../config/tax"
+import { CURRENT_TAX_YEAR, DEFAULT_TAX_PROFILE } from "../config/tax"
 import { Footer } from "../components/Footer"
 import { Header } from "../components/Header"
 import { Button } from "../components/ui/Button"
@@ -177,7 +177,7 @@ export function HomePage() {
                 <span className="home-result__currency">PLN</span>
               </div>
               <p className="home-result__assumptions">
-                B2B · Ryczałt 12% · Poland · 2026
+                B2B · Ryczałt 12% · Poland · {CURRENT_TAX_YEAR}
               </p>
               <Button
                 type="submit"

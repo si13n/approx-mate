@@ -1,4 +1,4 @@
-import type { Lang } from "../types"
+import type { Lang, SalaryInputPeriod } from "../types"
 
 export interface Translation {
   targetQuestion: string
@@ -49,7 +49,7 @@ export interface Translation {
   commuter: string
   ppk: string
   ppkDescription: string
-  taxRulesNote: string
+  taxRulesNote: (year: number) => string
   officialSources: string
   reset: string
   saveProfile: string
@@ -68,7 +68,19 @@ export interface Translation {
   vacancyPlaceholder: string
   analyzeOffer: string
   analyzeOfferShort: string
-  salaryPeriod: Record<"hour" | "day" | "month" | "year", string>
+  salaryPeriodLabel: string
+  paidDaysPerMonth: string
+  paidDaysBasis: (days: number) => string
+  hourlyBasis: (hours: number) => string
+  monthlyAverage: string
+  monthlyAverageBasis: string
+  taxRulesYear: (year: number) => string
+  nbpRates: string
+  fallbackRates: string
+  excludesVat: string
+  ppkEnabled: string
+  ppkDisabled: string
+  salaryPeriod: Record<SalaryInputPeriod, string>
   recruiterMessage: (amount: string, type: string, period: string) => string
 }
 
@@ -122,7 +134,7 @@ const en: Translation = {
   commuter: "Commuter",
   ppk: "PPK contribution",
   ppkDescription: "Employee 2% · Employer 1.5%",
-  taxRulesNote: "2026 tax rules · Changes affect every calculation",
+  taxRulesNote: (year) => `${year} tax rules · Changes affect every calculation`,
   officialSources: "Official sources",
   reset: "Reset",
   saveProfile: "Save profile",
@@ -141,6 +153,18 @@ const en: Translation = {
   vacancyPlaceholder: "Paste a link or job text",
   analyzeOffer: "Analyze offer",
   analyzeOfferShort: "Analyze",
+  salaryPeriodLabel: "Salary period",
+  paidDaysPerMonth: "Paid days per month",
+  paidDaysBasis: (days) => `${days} paid days / month`,
+  hourlyBasis: (hours) => `Hourly equivalents use ${hours} hours / month`,
+  monthlyAverage: "Monthly average",
+  monthlyAverageBasis: "Annual estimate ÷ 12 for monthly averages",
+  taxRulesYear: (year) => `${year} tax rules`,
+  nbpRates: "NBP rates",
+  fallbackRates: "Built-in exchange rates",
+  excludesVat: "Excl. VAT",
+  ppkEnabled: "PPK on",
+  ppkDisabled: "PPK off",
   salaryPeriod: { hour: "hour", day: "day", month: "month", year: "year" },
   recruiterMessage: (amount, type, period) =>
     `Hi! I'm currently looking at opportunities in the range of around ${amount} ${type} per ${period}, but I'm flexible depending on the project, team, and growth opportunities. Happy to discuss the details and learn more about the role.`,
@@ -196,8 +220,7 @@ const pl: Translation = {
   commuter: "Dojazdowe",
   ppk: "Składka PPK",
   ppkDescription: "Pracownik 2% · Pracodawca 1,5%",
-  taxRulesNote:
-    "Zasady podatkowe 2026 · Zmiany wpływają na wszystkie obliczenia",
+  taxRulesNote: (year) => `Zasady podatkowe ${year} · Zmiany wpływają na wszystkie obliczenia`,
   officialSources: "Oficjalne źródła",
   reset: "Resetuj",
   saveProfile: "Zapisz profil",
@@ -216,6 +239,18 @@ const pl: Translation = {
   vacancyPlaceholder: "Wklej link lub treść oferty",
   analyzeOffer: "Analizuj ofertę",
   analyzeOfferShort: "Analizuj",
+  salaryPeriodLabel: "Okres wynagrodzenia",
+  paidDaysPerMonth: "Płatne dni w miesiącu",
+  paidDaysBasis: (days) => `${days} płatnych dni / mies.`,
+  hourlyBasis: (hours) => `Stawki godzinowe przy ${hours} godz. / mies.`,
+  monthlyAverage: "Średnia miesięczna",
+  monthlyAverageBasis: "Średnia miesięczna to szacunek roczny ÷ 12",
+  taxRulesYear: (year) => `Zasady podatkowe ${year}`,
+  nbpRates: "Kursy NBP",
+  fallbackRates: "Wbudowane kursy walut",
+  excludesVat: "Bez VAT",
+  ppkEnabled: "PPK włączone",
+  ppkDisabled: "PPK wyłączone",
   salaryPeriod: { hour: "godz.", day: "dzień", month: "miesiąc", year: "rok" },
   recruiterMessage: (amount, type, period) =>
     `Dzień dobry! Interesują mnie oferty w przedziale około ${amount} ${type} / ${period}, ale jestem elastyczny w zależności od projektu, zespołu i możliwości rozwoju. Chętnie omówię szczegóły stanowiska.`,
@@ -271,7 +306,7 @@ const ua: Translation = {
   commuter: "Для поїздок",
   ppk: "Внесок PPK",
   ppkDescription: "Працівник 2% · Роботодавець 1,5%",
-  taxRulesNote: "Податкові правила 2026 · Зміни впливають на всі розрахунки",
+  taxRulesNote: (year) => `Податкові правила ${year} · Зміни впливають на всі розрахунки`,
   officialSources: "Офіційні джерела",
   reset: "Скинути",
   saveProfile: "Зберегти профіль",
@@ -290,6 +325,18 @@ const ua: Translation = {
   vacancyPlaceholder: "Вставте посилання або текст вакансії",
   analyzeOffer: "Аналізувати пропозицію",
   analyzeOfferShort: "Аналіз",
+  salaryPeriodLabel: "Період оплати",
+  paidDaysPerMonth: "Оплачувані дні на місяць",
+  paidDaysBasis: (days) => `${days} оплач. дн. / міс.`,
+  hourlyBasis: (hours) => `Погодинні ставки за ${hours} год. / міс.`,
+  monthlyAverage: "Середнє за місяць",
+  monthlyAverageBasis: "Середнє за місяць — річна оцінка ÷ 12",
+  taxRulesYear: (year) => `Податкові правила ${year}`,
+  nbpRates: "Курси NBP",
+  fallbackRates: "Вбудовані курси валют",
+  excludesVat: "Без ПДВ",
+  ppkEnabled: "PPK увімкнено",
+  ppkDisabled: "PPK вимкнено",
   salaryPeriod: { hour: "год.", day: "день", month: "місяць", year: "рік" },
   recruiterMessage: (amount, type, period) =>
     `Вітаю! Я розглядаю можливості в діапазоні близько ${amount} ${type} / ${period}, але готовий обговорювати умови залежно від проєкту, команди та можливостей розвитку. Буду радий дізнатися більше про роль.`,
