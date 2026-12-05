@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures/app.fixture'
+import { richJobFixture } from '../../worker/jobAnalysisFixtures'
 
 test('opens with an empty result and shows the sample only on demand', async ({ jobXRayPage, page }) => {
   let analysisRequests = 0
@@ -156,4 +157,24 @@ test('sends take-home pay and the confirmed daily period to Calculator only', as
   await expect(page.getByText('Contract confirmed in Job X-Ray B2B')).toBeVisible()
   await expect(page.getByRole('heading', { name: /To take home.*560.*day/i })).toBeVisible()
   await expect(page.getByText(/18 paid days/)).toBeVisible()
+})
+
+test('shows a grounded expanded result and its score breakdown on mobile', async ({ page, jobXRayPage }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/api/job-analysis', (route) => route.fulfill({ json: { analysis: richJobFixture.expected } }))
+  await jobXRayPage.goto()
+  await jobXRayPage.submitVacancy(richJobFixture.vacancy)
+  const score = page.getByRole('region', { name: 'Offer Score' })
+  await expect(score).toContainText(/100\s*\/ 100 · Very clear/)
+  await score.getByText('Score breakdown').click()
+  await expect(score.getByText('Role and requirements')).toBeVisible()
+  await expect(score.getByText('25 / 25')).toBeVisible()
+  const qualifications = page.getByRole('region', { name: 'Skills and qualifications' })
+  await expect(qualifications.getByRole('heading', { name: 'Required' })).toBeVisible()
+  await expect(qualifications.getByText(/Required: Playwright/)).toBeVisible()
+  await expect(qualifications.getByRole('heading', { name: 'Nice to have' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Benefits' })).toContainText('Private medical insurance')
+  await expect(page.getByRole('region', { name: 'Conditions to review' })).toContainText('On-call rotation')
+  await expect(page.getByText('Confirm compensation')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })

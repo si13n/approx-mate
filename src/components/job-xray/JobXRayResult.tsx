@@ -1,6 +1,7 @@
 import { jobXRayCopy } from "../../i18n/jobXRay"
 import type { JobAnalysis } from "../../lib/jobAnalysis"
 import type { Lang } from "../../types"
+import { JobResultDetails, JobResultOverview } from "./JobResultDetails"
 import { JobOfferConfirmation } from "./JobOfferConfirmation"
 
 const terms = ["salary", "contract", "workMode", "location"] as const
@@ -26,6 +27,7 @@ export function JobXRayResult({ analysis, sourceUrl, lang }: { analysis: JobAnal
           </a>
         )}
       </div>
+      {analysis.details && <JobResultOverview analysis={analysis} lang={lang} />}
       <dl className="grid gap-3 tablet:grid-cols-2">
         {terms.map((field) => {
           const { status, evidence } = analysis[field]
@@ -50,6 +52,7 @@ export function JobXRayResult({ analysis, sourceUrl, lang }: { analysis: JobAnal
         })}
       </dl>
       <JobOfferConfirmation evidence={analysis.salary.evidence} lang={lang} />
+      {analysis.details && <JobResultDetails analysis={analysis} details={analysis.details} lang={lang} />}
       {gaps.length > 0 && (
         <section className="rounded-card bg-contract-uop p-4" aria-labelledby="xray-gaps-heading">
           <h3 id="xray-gaps-heading">{copy.gaps}</h3>

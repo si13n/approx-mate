@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { MAX_JOB_TEXT_LENGTH, type JobAnalysis, type JobFactStatus } from "../src/lib/jobAnalysis"
 import { getJobAnalysisResponse, type JobAnalysisEnv } from "./jobAnalysis"
-import { jobAnalysisFixtures } from "./jobAnalysisFixtures"
+import { jobAnalysisFixtures, richJobFixture } from "./jobAnalysisFixtures"
 
 const path = "https://approxmate.me/api/job-analysis"
 const first = jobAnalysisFixtures[0]
@@ -51,6 +51,24 @@ describe("job analysis worker", () => {
       input: vacancy,
       text: { format: { type: "json_schema", strict: true } },
     })
+  })
+
+  it("grounds expanded facts, skills and risk notes and drops unsupported entries", async () => {
+    const { expected, vacancy } = richJobFixture
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(provider({
+      ...expected,
+      details: {
+        ...expected.details,
+        required: [...expected.details.required, "Requires a medical degree"],
+        risks: [...expected.details.risks, "Excessive office hours"],
+        preferred: [...expected.details.preferred, ...expected.details.required],
+      },
+    }))
+    const response = await getJobAnalysisResponse(request({ kind: "text", value: vacancy }), environment(), fetcher)
+    expect(await response.json()).toEqual({ analysis: expected })
+    const format = JSON.parse(fetcher.mock.calls[0][1]?.body as string).text.format
+    expect(format.schema.required).toContain("details")
+    expect(format.schema.properties.details.additionalProperties).toBe(false)
   })
 
   it("drops invented quotes and downgrades unsupported conflicts", async () => {

@@ -7,7 +7,7 @@ export const marketingCopy = {
     toolsHeading: "Calculator, Job X-Ray and Compare",
     tools: [
       ["Calculate take-home pay", "Enter a monthly salary or rate. Set your tax profile and open the calculation to see taxes, contributions and take-home pay for B2B and UoP.", "Open Calculator"],
-      ["Read the vacancy", "Paste a supported public link or the vacancy text. Job X-Ray shows pay, contract terms and working conditions with quotes from the source.", "Open Job X-Ray"],
+      ["Read the vacancy", "Paste a supported public link or the vacancy text. Job X-Ray shows pay, skills and working conditions with source quotes. Offer Score explains how clearly the vacancy describes the offer.", "Open Job X-Ray"],
       ["Compare two offers", "Choose a contract for each offer and compare annual take-home pay. You can transfer a confirmed amount from Job X-Ray into either slot.", "Compare offers"],
     ],
     assumptions: "How estimates work",
@@ -23,7 +23,7 @@ export const marketingCopy = {
     toolsHeading: "Kalkulator, Job X-Ray i porównanie",
     tools: [
       ["Oblicz kwotę na rękę", "Wpisz wynagrodzenie lub stawkę. Ustaw profil podatkowy i rozwiń obliczenia, aby zobaczyć podatki, składki i kwoty na rękę dla B2B i UoP.", "Otwórz kalkulator"],
-      ["Przeczytaj ogłoszenie", "Wklej obsługiwany publiczny link lub treść ogłoszenia. Job X-Ray pokaże wynagrodzenie, umowę i warunki pracy wraz z cytatami.", "Otwórz Job X-Ray"],
+      ["Przeczytaj ogłoszenie", "Wklej obsługiwany publiczny link lub treść ogłoszenia. Job X-Ray pokaże wynagrodzenie, wymagania i warunki pracy wraz z cytatami. Ocena oferty wskazuje, jak jasno je opisano.", "Otwórz Job X-Ray"],
       ["Porównaj dwie oferty", "Wybierz umowy i porównaj roczne kwoty na rękę. Potwierdzoną kwotę z Job X-Ray możesz przenieść do dowolnej z dwóch ofert.", "Porównaj oferty"],
     ],
     assumptions: "Założenia obliczeń",
@@ -39,7 +39,7 @@ export const marketingCopy = {
     toolsHeading: "Калькулятор, Job X-Ray і порівняння",
     tools: [
       ["Розрахуйте суму на руки", "Введіть зарплату або ставку. Налаштуйте податковий профіль і відкрийте розрахунки податків, внесків і суми на руки для B2B та UoP.", "Відкрити калькулятор"],
-      ["Перегляньте вакансію", "Вставте підтримуване публічне посилання або текст. Job X-Ray покаже оплату, тип договору й умови роботи з цитатами.", "Відкрити Job X-Ray"],
+      ["Перегляньте вакансію", "Вставте підтримуване публічне посилання або текст. Job X-Ray покаже оплату, навички й умови роботи з цитатами. Оцінка пропозиції пояснює, наскільки ясно описані умови.", "Відкрити Job X-Ray"],
       ["Порівняйте дві пропозиції", "Виберіть договір для кожної пропозиції й порівняйте річну суму на руки. Підтверджену суму з Job X-Ray можна перенести в будь-яку з двох пропозицій.", "Порівняти пропозиції"],
     ],
     assumptions: "Як працюють розрахунки",
