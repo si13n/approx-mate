@@ -76,6 +76,58 @@ describe("job analysis worker", () => {
     expect(fetcher).not.toHaveBeenCalled()
   })
 
+  it("reads an allowed vacancy first, and sends only normalized text to OpenAI", async () => {
+    const path = "https://boards.greenhouse.io/example/jobs/123"
+    const canonical = "https://job-boards.greenhouse.io/example/jobs/123"
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { Location: canonical } }))
+      .mockResolvedValueOnce(new Response("<html></html>", { headers: { "Content-Type": "text/html" } }))
+      .mockResolvedValueOnce(provider(first.expected))
+    const response = await getJobAnalysisResponse(
+      request({ kind: "url", value: path + "?tracking=private#section" }),
+      environment(), fetcher, async () => first.vacancy,
+    )
+
+    expect(await response.json()).toEqual({ analysis: first.expected, sourceUrl: path })
+    expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual([path, canonical, "https://api.openai.com/v1/responses"])
+    expect(fetcher.mock.calls[0][1]).toMatchObject({ redirect: "manual" })
+    expect(fetcher.mock.calls[0][1]?.headers).toEqual({ Accept: "text/html,application/xhtml+xml;q=0.9" })
+    expect(fetcher.mock.calls[0][1]?.signal).toBe(fetcher.mock.calls[1][1]?.signal)
+    expect(JSON.parse(fetcher.mock.calls[2][1]?.body as string).input).toBe(first.vacancy)
+  })
+
+  it.each([
+    () => new Response(null, { status: 302, headers: { Location: "https://example.com/job/123" } }),
+    () => new Response(null, { status: 403 }),
+    () => Response.json({ salary: 12000 }),
+    () => new Response("Page", { headers: { "Content-Type": "text/html", "Content-Length": "1500001" } }),
+    () => new Response("x".repeat(1_500_001), { headers: { "Content-Type": "text/html" } }),
+  ])("falls back to pasted text when a vacancy cannot be fetched or read", async (makeResponse) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(makeResponse())
+    const extract = vi.fn(async () => first.vacancy)
+    const response = await getJobAnalysisResponse(
+      request({ kind: "url", value: "https://www.pracuj.pl/praca/qa,oferta,123" }),
+      environment(), fetcher, extract,
+    )
+    expect(response.status).toBe(422)
+    expect(await response.json()).toEqual({ error: "JOB_SOURCE_UNREADABLE" })
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(extract).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    "http://www.pracuj.pl/praca/qa,oferta,123",
+    "https://www.pracuj.pl:8443/praca/qa,oferta,123",
+    "https://user@www.pracuj.pl/praca/qa,oferta,123",
+    "https://www.pracuj.pl.example.com/praca/qa,oferta,123",
+    "https://www.pracuj.pl/praca/search",
+  ])("only fetches allowlisted HTTPS vacancy routes", async (url) => {
+    const fetcher = vi.fn<typeof fetch>()
+    const response = await getJobAnalysisResponse(request({ kind: "url", value: url }), environment(), fetcher)
+    expect(await response.json()).toEqual({ error: "JOB_INPUT_UNSUPPORTED" })
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
   it("returns unavailable without configuration and rate-limited when the client quota is exhausted", async () => {
     const input = { kind: "text", value: first.vacancy }
     const fetcher = vi.fn<typeof fetch>()

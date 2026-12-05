@@ -10,7 +10,7 @@ export class JobXRayPage extends BasePage {
   constructor(page: Page) {
     super(page)
     this.heading = page.getByRole('heading', { level: 1 })
-    this.vacancyInput = page.getByLabel('Paste the job description')
+    this.vacancyInput = page.getByLabel('Paste a job link or description')
     this.analyzeButton = page.getByRole('button', { name: 'Analyze offer' })
   }
 

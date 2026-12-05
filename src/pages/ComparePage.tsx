@@ -1,41 +1,43 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { AppShell } from "../components/AppShell"
 import { Footer } from "../components/Footer"
 import { Header } from "../components/Header"
-import { CompareOfferCard, type OfferDraft } from "../components/compare/CompareOfferCard"
+import { CompareOfferCard } from "../components/compare/CompareOfferCard"
 import { TaxProfileModal } from "../components/tax-profile/TaxProfileModal"
 import { Button } from "../components/ui/Button"
 import { CURRENT_TAX_YEAR } from "../config/tax"
 import { compareTranslations } from "../i18n/compare"
 import { translations } from "../i18n/translations"
 import { trackLanguageChanged, trackTaxProfileOpen } from "../lib/analytics"
-import { estimateComparisonOffer, type OfferCompensation, type OfferContract } from "../lib/compareOffers"
+import { emptyOffer, loadCompareDrafts, saveCompareDrafts, type OfferDraft } from "../lib/compareDrafts"
+import { estimateComparisonOffer, type OfferCompensation } from "../lib/compareOffers"
 import { formatRateDate, useExchangeRates } from "../lib/exchangeRates"
 import { fmt } from "../lib/formatting"
-import { DEFAULT_PAID_DAYS_PER_MONTH } from "../lib/salaryPeriod"
+import type { CompareSlot, ConfirmedJobOffer } from "../lib/jobOfferHandoff"
 import { useTaxProfile } from "../lib/useTaxProfile"
 import type { Lang } from "../types"
 
-function emptyOffer(contract: OfferContract): OfferDraft {
-  return {
-    contract,
-    amount: "",
-    currency: "PLN",
-    period: "month",
-    paidDaysPerMonth: DEFAULT_PAID_DAYS_PER_MONTH,
-    paidLeave: "",
-    unbilledDays: "0",
-  }
-}
-
 const locales = { en: "en-US", pl: "pl-PL", ua: "uk-UA" }
 
-export function ComparePage({ initialOffer }: { initialOffer?: OfferCompensation }) {
-  const [lang, setLang] = useState<Lang>("en")
-  const [offerA, setOfferA] = useState<OfferDraft>(() =>
-    initialOffer ? { ...emptyOffer(initialOffer.contract), ...initialOffer, amount: String(initialOffer.amount) } : emptyOffer("B2B"),
-  )
-  const [offerB, setOfferB] = useState(() => emptyOffer("UoP"))
+export function ComparePage({ initialOffer, jobOffer }: {
+  initialOffer?: OfferCompensation
+  jobOffer?: { offer: ConfirmedJobOffer; slot: CompareSlot }
+}) {
+  const [lang, setLang] = useState<Lang>(jobOffer?.offer.lang ?? "en")
+  const [offers, setOffers] = useState(() => {
+    const drafts = loadCompareDrafts()
+    const incoming = jobOffer?.offer ?? initialOffer
+    if (incoming) {
+      const { amount, contract, currency, period, paidDaysPerMonth } = incoming
+      drafts[jobOffer?.slot ?? "A"] = {
+        ...emptyOffer(contract), amount: String(amount), currency, period, paidDaysPerMonth,
+      }
+    }
+    return drafts
+  })
+  const { A: offerA, B: offerB } = offers
+  useEffect(() => saveCompareDrafts(offers), [offers])
+  const updateOffer = (slot: CompareSlot, offer: OfferDraft) => setOffers((previous) => ({ ...previous, [slot]: offer }))
   const [taxProfileOpen, setTaxProfileOpen] = useState(false)
   const { profile, updateProfile, isLoaded } = useTaxProfile()
   const { rates, effectiveDate } = useExchangeRates()
@@ -113,8 +115,8 @@ export function ComparePage({ initialOffer }: { initialOffer?: OfferCompensation
               </section>
             </section>
             <div className="grid gap-4 tablet:grid-cols-2">
-              <CompareOfferCard title={c.offerA} offer={offerA} estimate={estimateA} onChange={setOfferA} t={t} c={c} />
-              <CompareOfferCard title={c.offerB} offer={offerB} estimate={estimateB} onChange={setOfferB} t={t} c={c} />
+              <CompareOfferCard title={c.offerA} offer={offerA} estimate={estimateA} onChange={(offer) => updateOffer("A", offer)} t={t} c={c} />
+              <CompareOfferCard title={c.offerB} offer={offerB} estimate={estimateB} onChange={(offer) => updateOffer("B", offer)} t={t} c={c} />
             </div>
           </main>
         </AppShell>

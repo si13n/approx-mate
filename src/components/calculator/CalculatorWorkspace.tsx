@@ -1,10 +1,12 @@
 import type { TaxProfile } from "../../config/tax"
+import type { OfferContract } from "../../lib/compareOffers"
 import type { Translation } from "../../i18n/translations"
 import type { Currency, InputType, Lang, SalaryInputPeriod } from "../../types"
 import { DecisionResults, type Results } from "./DecisionResults"
 import { TargetPanel, type QuickScenario } from "./TargetPanel"
 
 interface CalculatorWorkspaceProps {
+  importedContract?: OfferContract
   rawAmount: string
   amount: number
   currency: Currency
@@ -41,6 +43,7 @@ export function CalculatorWorkspace(props: CalculatorWorkspaceProps) {
       </div>
       <div className="min-w-0">
         <DecisionResults
+          importedContract={props.importedContract}
           results={props.results}
           amount={props.amount}
           currency={props.currency}

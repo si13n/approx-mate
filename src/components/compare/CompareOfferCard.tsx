@@ -1,13 +1,8 @@
 import type { CompareTranslation } from "../../i18n/compare"
 import type { Translation } from "../../i18n/translations"
-import { annualWorkingDays, type estimateComparisonOffer, type OfferCompensation } from "../../lib/compareOffers"
+import type { OfferDraft } from "../../lib/compareDrafts"
+import { annualWorkingDays, type estimateComparisonOffer } from "../../lib/compareOffers"
 import { fmt } from "../../lib/formatting"
-
-export interface OfferDraft extends Omit<OfferCompensation, "amount"> {
-  amount: string
-  paidLeave: string
-  unbilledDays: string
-}
 
 interface CompareOfferCardProps {
   title: string

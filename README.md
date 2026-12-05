@@ -16,7 +16,9 @@ Production: [approxmate.me](https://approxmate.me)
 - EN, PL, and UA interfaces.
 - Tax profile saved locally in the browser.
 
-The `/job-xray` screen analyzes pasted vacancy descriptions and shows evidence from the source for compensation, contract, work mode, and location. The sample can be opened independently. Vacancy links are a later scope in [Job X-Ray #29](https://github.com/si13n/approx-mate/issues/29).
+The `/job-xray` screen analyzes pasted descriptions and public HTTPS vacancy links from Pracuj.pl, Just Join IT, No Fluff Jobs, Lever, and Greenhouse. If a page requires sign-in, loads its description in JavaScript, or blocks the Worker, paste the vacancy description. The Worker checks redirect destinations and sends the extracted text, including relevant page metadata, to OpenAI. The sample can be opened independently.
+
+Use **Confirm compensation** to choose a quoted amount or enter one manually, then confirm currency, period, contract and amount type. Calculator accepts gross, invoice excluding VAT, or take-home amounts. Compare accepts gross or invoice amounts and keeps the other slot in the current browser tab. See [Job X-Ray #29](https://github.com/si13n/approx-mate/issues/29) for the roadmap.
 
 ### Job X-Ray configuration
 

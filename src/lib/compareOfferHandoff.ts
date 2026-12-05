@@ -1,4 +1,5 @@
 import type { OfferCompensation } from "./compareOffers"
+import { readOfferCompensation } from "./jobOfferHandoff"
 
 const key = "approxmate.compareOffer"
 const destination = "/compare"
@@ -25,17 +26,7 @@ export function takeCalculatorOffer(): OfferCompensation | undefined {
     const stored = sessionStorage.getItem(key)
     if (!stored) return
     sessionStorage.removeItem(key)
-    const { amount, contract, currency, period, paidDaysPerMonth } = JSON.parse(stored) as Partial<OfferCompensation>
-    if (
-      typeof amount === "number" && Number.isFinite(amount) && amount > 0 &&
-      (contract === "B2B" || contract === "UoP") &&
-      (currency === "PLN" || currency === "USD" || currency === "EUR") &&
-      (period === "day" || period === "hour" || period === "month" || period === "year") &&
-      typeof paidDaysPerMonth === "number" && Number.isInteger(paidDaysPerMonth) &&
-      paidDaysPerMonth >= 1 && paidDaysPerMonth <= 31
-    ) {
-      return { amount, contract, currency, period, paidDaysPerMonth }
-    }
+    return readOfferCompensation(JSON.parse(stored))
   } catch {
     // Unavailable storage or invalid data leaves both offers editable.
   }
