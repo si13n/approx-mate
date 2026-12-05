@@ -1,6 +1,6 @@
 import type { TaxProfile } from "../../config/tax"
 import type { Translation } from "../../i18n/translations"
-import type { Currency, InputType, SalaryInputPeriod } from "../../types"
+import type { Currency, InputType, Lang, SalaryInputPeriod } from "../../types"
 import { DecisionResults, type Results } from "./DecisionResults"
 import { TargetPanel, type QuickScenario } from "./TargetPanel"
 
@@ -10,11 +10,14 @@ interface CalculatorWorkspaceProps {
   currency: Currency
   inputType: InputType
   period: SalaryInputPeriod
+  paidDays: number
   sliderValue: number
   profile: TaxProfile
   quickScenarios: QuickScenario[]
   t: Translation
   rates: Record<string, number>
+  rateDate: string
+  lang: Lang
   results: Results
   hoursPerMonth: number
   recruiterMessage: string
@@ -24,6 +27,7 @@ interface CalculatorWorkspaceProps {
   onCurrencyChange: (currency: Currency) => void
   onInputTypeChange: (type: InputType) => void
   onPeriodChange: (period: SalaryInputPeriod) => void
+  onPaidDaysChange: (days: number) => void
   onQuickScenario: (scenario: QuickScenario) => void
   onEditProfile: () => void
   onCopy: () => void
@@ -42,7 +46,11 @@ export function CalculatorWorkspace(props: CalculatorWorkspaceProps) {
           currency={props.currency}
           inputType={props.inputType}
           period={props.period}
+          paidDays={props.paidDays}
+          profile={props.profile}
           rates={props.rates}
+          rateDate={props.rateDate}
+          lang={props.lang}
           hoursPerMonth={props.hoursPerMonth}
           recruiterMessage={props.recruiterMessage}
           copied={props.copied}

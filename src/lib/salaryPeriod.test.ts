@@ -20,4 +20,12 @@ describe("salary period conversion", () => {
     const yearly = convertSalaryPeriod(5_000, "month", "year")
     expect(toMonthlyAmount(yearly, "year")).toBe(5_000)
   })
+
+  it("uses the selected paid days to and from a daily rate", () => {
+    expect(toMonthlyAmount(400, "day")).toBe(8_000)
+    expect(toMonthlyAmount(400, "day", 18)).toBe(7_200)
+    expect(convertSalaryPeriod(400, "day", "year", 18)).toBe(86_400)
+    expect(convertSalaryPeriod(86_400, "year", "day", 18)).toBe(400)
+    expect(convertSalaryPeriod(400, "day", "hour", 18)).toBe(45)
+  })
 })

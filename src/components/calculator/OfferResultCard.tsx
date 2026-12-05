@@ -13,6 +13,8 @@ interface OfferResultCardProps {
   calculation: B2BCalculationResult | UoPCalculationResult
   inputType: InputType
   period: SalaryInputPeriod
+  paidDays: number
+  assumptions: string[]
   rates: Record<string, number>
   hoursPerMonth: number
   t: Translation
@@ -27,6 +29,8 @@ export function OfferResultCard({
   calculation,
   inputType,
   period,
+  paidDays,
+  assumptions,
   rates,
   hoursPerMonth,
   t,
@@ -34,7 +38,7 @@ export function OfferResultCard({
   const isB2B = contract === "B2B"
   const { monthlyGross: grossPLN, monthlyNet: netPLN } = calculation
   const monthlyHeadlinePLN = inputType === "net" ? grossPLN : netPLN
-  const headlinePLN = fromMonthlyAmount(monthlyHeadlinePLN, period)
+  const headlinePLN = fromMonthlyAmount(monthlyHeadlinePLN, period, paidDays)
   const headlineSuffix =
     inputType === "net"
       ? isB2B
@@ -45,8 +49,8 @@ export function OfferResultCard({
     (["USD", "EUR"] as Currency[])
       .map((item) => fmt(fromPLN(value, item, rates), item, dec))
       .join(" · ")
-  const formattedHeadline =
-    period === "hour" ? fmt(headlinePLN, "PLN", 2) : plnCompact(headlinePLN)
+  const ratePeriod = period === "hour" || period === "day"
+  const formattedHeadline = ratePeriod ? fmt(headlinePLN, "PLN", 2) : plnCompact(headlinePLN)
   const tone = isB2B ? "bg-contract-b2b" : "bg-contract-uop"
   const textTone = isB2B ? "text-[#7541f3]" : "text-[#269ce9]"
 
@@ -64,10 +68,20 @@ export function OfferResultCard({
       </div>
       <p className="font-display text-[28px] font-bold leading-tight tabular-nums text-text-primary">
         ≈ {formattedHeadline} {headlineSuffix}
+        {period !== "month" && (
+          <span className="text-sm font-normal"> / {t.salaryPeriod[period]}</span>
+        )}
       </p>
       <p className="text-xs text-text-secondary">
-        {conversions(headlinePLN, period === "hour" ? 2 : 0)}
+        {conversions(headlinePLN, ratePeriod ? 2 : 0)}
       </p>
+      <p className="text-xs leading-4 text-text-secondary">
+        {t.monthlyAverage}
+        {period !== "month" && (
+          <> · {fmt(monthlyHeadlinePLN, "PLN", 2)} {headlineSuffix}</>
+        )}
+      </p>
+      <p className="text-xs leading-4 text-text-secondary">{assumptions.join(" · ")}</p>
       <div className="flex min-w-0 flex-col gap-2 text-[10px] font-normal text-text-secondary min-[360px]:text-[11px] desktop:text-xs">
         <div className="flex min-w-0 items-center justify-between gap-2">
           <span className="shrink-0 uppercase">{t.grossPerHour}</span>
@@ -83,6 +97,7 @@ export function OfferResultCard({
             {conversions(netPLN / hoursPerMonth, 2)}
           </span>
         </div>
+        <p>{t.hourlyBasis(hoursPerMonth)}</p>
       </div>
       <MoneyBreakdown calculation={calculation} contract={contract} t={t} />
     </article>
