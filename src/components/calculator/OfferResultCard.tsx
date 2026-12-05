@@ -6,6 +6,7 @@ import type {
   UoPCalculationResult,
 } from "../../lib/taxCalculations"
 import type { Currency, InputType, SalaryInputPeriod } from "../../types"
+import { Button } from "../ui/Button"
 import { MoneyBreakdown } from "./MoneyBreakdown"
 
 interface OfferResultCardProps {
@@ -19,6 +20,8 @@ interface OfferResultCardProps {
   rates: Record<string, number>
   hoursPerMonth: number
   t: Translation
+  compareLabel: string
+  onCompare?: () => void
 }
 
 const currencies: Currency[] = ["PLN", "USD", "EUR"]
@@ -34,6 +37,8 @@ export function OfferResultCard({
   rates,
   hoursPerMonth,
   t,
+  compareLabel,
+  onCompare,
 }: OfferResultCardProps) {
   const isB2B = contract === "B2B"
   const { monthlyGross, monthlyNet } = calculation
@@ -103,6 +108,11 @@ export function OfferResultCard({
           <p>{t.hourlyBasis(hoursPerMonth)}</p>
         </div>
       </MoneyBreakdown>
+      {onCompare && (
+        <Button variant="ghost" onClick={onCompare} className="mt-auto self-start px-2">
+          {compareLabel}
+        </Button>
+      )}
     </article>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { compareTranslations } from "../i18n/compare"
 import type { Lang } from "../types"
 import type { Translation } from "../i18n/translations"
 import logoMark from "../assets/logo-mark.svg"
@@ -8,7 +9,7 @@ interface HeaderProps {
   onLanguageChange: (lang: Lang) => void
   onHome: () => void
   t: Translation
-  activePage?: "calculator" | "job-xray" | "how-it-works" | "about"
+  activePage?: "calculator" | "compare" | "job-xray" | "how-it-works" | "about"
 }
 
 export function Header({
@@ -23,6 +24,7 @@ export function Header({
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
   const navItems = [
     { href: "/calculator", label: "Calculator", id: "calculator" },
+    { href: "/compare", label: compareTranslations[lang].nav, id: "compare" },
     { href: "/job-xray", label: "Job X-RAY", id: "job-xray" },
     { href: "/how-it-works", label: "How it works", id: "how-it-works" },
     { href: "/about", label: "About", id: "about" },
@@ -149,6 +151,7 @@ export function Header({
               key={item.id}
               href={item.href}
               onClick={() => setMobileOpen(false)}
+              aria-current={activePage === item.id ? "page" : undefined}
               className={`rounded-xl px-4 py-3 text-sm font-medium ${
                 activePage === item.id
                   ? "bg-primary-subtle text-[#443b8f]"

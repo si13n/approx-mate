@@ -1,7 +1,9 @@
 import { StrictMode, type ReactNode } from "react"
 import ReactDOM from "react-dom/client"
+import { takeCalculatorOffer } from "./lib/compareOfferHandoff"
 import { takeHomeCalculatorScenario } from "./lib/homeCalculatorScenario"
 import { CalculatorPage } from "./pages/CalculatorPage"
+import { ComparePage } from "./pages/ComparePage"
 import { HomePage } from "./pages/HomePage"
 import { JobXRayPage } from "./pages/JobXRayPage"
 import { AboutPage } from "./pages/AboutPage"
@@ -16,6 +18,8 @@ if (pathname === "/") {
   page = <HomePage />
 } else if (pathname === "/calculator") {
   page = <CalculatorPage initialScenario={takeHomeCalculatorScenario()} />
+} else if (pathname === "/compare") {
+  page = <ComparePage initialOffer={takeCalculatorOffer()} />
 } else if (pathname === "/job-xray") {
   page = <JobXRayPage />
 } else if (pathname === "/how-it-works") {

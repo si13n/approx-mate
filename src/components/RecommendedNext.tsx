@@ -17,10 +17,8 @@ const recommendations = {
   },
   compare: {
     title: "Compare offers", icon: compareIcon, tone: "purple",
-    description: "Compare salary, contract and benefits side by side.",
-    first: { label: "Current offer", value: "20k PLN gross" },
-    second: { label: "Next offer", value: "24k PLN gross" },
-    separator: "VS", action: "Compare offers →",
+    description: "Compare two offers by annual take-home, contract, and time off.",
+    action: "Compare offers →",
   },
   calculator: {
     title: "Calculator", icon: calculatorIcon, tone: "blue",
@@ -34,9 +32,9 @@ const recommendations = {
   icon: string
   tone: string
   description: string
-  first: { label: string; value: string }
-  second: { label: string; value: string }
-  separator: string
+  first?: { label: string; value: string }
+  second?: { label: string; value: string }
+  separator?: string
   action: string
 }>
 
@@ -64,12 +62,18 @@ export function RecommendedNext({ page }: { page: keyof typeof pageFeatures }) {
                 <div className="recommendation-card__icon"><img src={card.icon} alt="" /></div>
                 <div><h3>{card.title}</h3><p>{card.description}</p></div>
               </div>
-              <div className="recommendation-card__preview">
-                <dl><dt>{card.first.label}</dt><dd>{card.first.value}</dd></dl>
-                <span>{card.separator}</span>
-                <dl><dt>{card.second.label}</dt><dd>{card.second.value}</dd></dl>
-              </div>
-              <Button variant="ghost" disabled className="recommendation-card__action">{card.action}</Button>
+              {"first" in card && (
+                <div className="recommendation-card__preview">
+                  <dl><dt>{card.first.label}</dt><dd>{card.first.value}</dd></dl>
+                  <span>{card.separator}</span>
+                  <dl><dt>{card.second.label}</dt><dd>{card.second.value}</dd></dl>
+                </div>
+              )}
+              {feature === "compare" ? (
+                <a href="/compare" className="recommendation-card__action flex items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">{card.action}</a>
+              ) : (
+                <Button variant="ghost" disabled className="recommendation-card__action">{card.action}</Button>
+              )}
             </article>
           )
         })}

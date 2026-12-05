@@ -11,6 +11,7 @@ Production: [approxmate.me](https://approxmate.me)
 - B2B and UoP calculations using the supported 2026 ruleset.
 - Editable tax profile: ryczałt rate, ZUS profile, KUP, and PPK.
 - Dated NBP exchange rates, with a label when built-in rates are used.
+- Annual take-home comparison for two B2B or UoP offers, with paid leave and unbilled B2B days.
 - Recruiter message generator.
 - EN, PL, and UA interfaces.
 - Tax profile saved locally in the browser.
