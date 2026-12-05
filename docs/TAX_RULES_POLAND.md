@@ -29,6 +29,14 @@ The live calculator uses 2026 rules. Monthly results are annual estimates divide
 - VAT, mixed ryczałt rates, special reliefs, Mały ZUS Plus, ZUS holidays, age exemptions, and simultaneous employment/business are not modelled.
 - B2B health calculations provision the final annual tier for active months; later settlement timing is not modelled.
 
+## Offer comparison
+
+Both offers use the same tax profile, tax year, and exchange rates. The comparison converts each offer to PLN and annualizes it before computing taxes and contributions.
+
+- B2B amounts exclude VAT. Unbilled days reduce annual revenue proportionally to the assumed working days. The estimate spreads the adjusted revenue over 12 active months and includes contributions even when invoices total zero.
+- Paid leave is recorded separately and is assumed to be covered by the original amount. Exclude any unpaid days already reflected in the offered amount when entering unbilled days.
+- The model uses 240 days per year for hourly, monthly, and yearly offers. Daily offers use their selected days per month multiplied by 12. Hourly offers use 160 hours per month.
+
 ## Source code
 
 - Active rules: `src/config/tax/2026.ts`

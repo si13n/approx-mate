@@ -1,3 +1,7 @@
+import { compareTranslations } from "../../i18n/compare"
+import { compareCalculatorOffer } from "../../lib/compareOfferHandoff"
+import type { OfferContract } from "../../lib/compareOffers"
+import { fromMonthlyAmount } from "../../lib/salaryPeriod"
 import { getTaxRules, type TaxProfile } from "../../config/tax"
 import { formatRateDate } from "../../lib/exchangeRates"
 import type {
@@ -5,7 +9,7 @@ import type {
   UoPCalculationResult,
 } from "../../lib/taxCalculations"
 import type { Translation } from "../../i18n/translations"
-import { fmt } from "../../lib/formatting"
+import { fmt, fromPLN } from "../../lib/formatting"
 import type { Currency, InputType, Lang, SalaryInputPeriod } from "../../types"
 import { OfferResultCard } from "./OfferResultCard"
 import { RecruiterMessage } from "./RecruiterMessage"
@@ -59,6 +63,20 @@ export function DecisionResults(props: DecisionResultsProps) {
     `KUP ${taxRules.uop.kup[profile.uop.kupType]} PLN`,
     profile.uop.ppkEnabled ? t.ppkEnabled : t.ppkDisabled,
   ]
+  const comparison = compareTranslations[props.lang]
+  const compareLabel = props.inputType === "gross" ? comparison.useOffer : comparison.useEstimate
+  const openComparison = (contract: OfferContract) => {
+    const calculation = contract === "B2B" ? props.results.b2b : props.results.uop
+    const grossInPeriod = fromMonthlyAmount(calculation.monthlyGross, props.period, paidDays)
+    const grossInCurrency = fromPLN(grossInPeriod, props.currency, props.rates)
+    compareCalculatorOffer({
+      amount: props.inputType === "gross" ? props.amount : Math.round(grossInCurrency * 100) / 100,
+      currency: props.currency,
+      period: props.period,
+      contract,
+      paidDaysPerMonth: paidDays,
+    })
+  }
   return (
     <section
       className="flex min-w-0 flex-col gap-5"
@@ -97,6 +115,8 @@ export function DecisionResults(props: DecisionResultsProps) {
       <div className="grid gap-5 desktop:grid-cols-2">
         <OfferResultCard
           contract="B2B"
+          compareLabel={compareLabel}
+          onCompare={props.amount > 0 ? () => openComparison("B2B") : undefined}
           assumptions={b2bAssumptions}
           calculation={props.results.b2b}
           inputType={props.inputType}
@@ -109,6 +129,8 @@ export function DecisionResults(props: DecisionResultsProps) {
         />
         <OfferResultCard
           contract="UoP"
+          compareLabel={compareLabel}
+          onCompare={props.amount > 0 ? () => openComparison("UoP") : undefined}
           assumptions={uopAssumptions}
           calculation={props.results.uop}
           inputType={props.inputType}

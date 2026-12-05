@@ -1,0 +1,65 @@
+import { expect, test } from '../fixtures/app.fixture'
+
+test('compares two offers and applies only unbilled days to annual compensation', async ({ page }) => {
+  await page.route('**/api/exchange-rates', (route) => route.fulfill({
+    json: { source: 'NBP', effectiveDate: '2026-12-04', rates: { PLN_PLN: 1, USD_PLN: 4, EUR_PLN: 4.2 } },
+  }))
+  await page.goto('/compare')
+
+  const offerA = page.getByRole('group', { name: 'Offer A' })
+  const offerB = page.getByRole('group', { name: 'Offer B' })
+  const summary = page.getByRole('region', { name: 'Difference in annual take-home' })
+  await expect(summary).toContainText('Enter two valid offers')
+  await expect(page.getByText('2026 tax rules · NBP rates · Dec 4, 2026')).toBeVisible()
+
+  await offerA.getByRole('combobox', { name: 'Currency' }).selectOption('EUR')
+  await offerA.getByRole('combobox', { name: 'Salary period' }).selectOption('day')
+  await offerA.getByRole('spinbutton', { name: 'Invoice amount excl. VAT' }).fill('400')
+  await offerA.getByRole('combobox', { name: 'Paid days per month' }).selectOption('18')
+  await offerB.getByRole('spinbutton', { name: 'Gross amount' }).fill('450000')
+  await offerB.getByRole('combobox', { name: 'Salary period' }).selectOption('year')
+
+  await expect(offerA.getByText('362,880.00 PLN', { exact: true })).toBeVisible()
+  await expect(offerB.getByText('450,000.00 PLN', { exact: true })).toBeVisible()
+  await expect(summary).toContainText(/Offer [AB] has higher annual take-home/)
+  const difference = summary.getByText(/^[\d,.]+ PLN$/)
+  const previousDifference = await difference.textContent()
+  expect(previousDifference).toBeTruthy()
+  await offerB.getByRole('spinbutton', { name: /^Paid leave/ }).fill('26')
+  await expect(difference).toHaveText(previousDifference ?? '')
+
+  const unbilledDays = offerA.getByRole('spinbutton', { name: /^Unbilled days/ })
+  await unbilledDays.fill('5')
+  await expect(offerA.getByText('354,480.00 PLN', { exact: true })).toBeVisible()
+  await expect(offerA.getByText('8,400.00 PLN', { exact: true })).toBeVisible()
+  await expect(difference).not.toHaveText(previousDifference ?? '')
+  await unbilledDays.fill('217')
+  await expect(unbilledDays).toHaveAttribute('aria-invalid', 'true')
+  await expect(summary).toContainText('Enter two valid offers')
+})
+
+test('carries a calculator offer into Compare on mobile without exposing the amount in the URL', async ({ calculatorPage, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await calculatorPage.goto()
+  await calculatorPage.chooseTwentyThousandPlnGross()
+  await calculatorPage.currencySelect.selectOption('EUR')
+  await page.getByRole('combobox', { name: 'Salary period' }).selectOption('day')
+  await page.getByRole('combobox', { name: 'Paid days per month' }).selectOption('18')
+  await calculatorPage.amountInput.fill('400')
+
+  const uopCard = page.getByRole('article').filter({ has: calculatorPage.uopResult })
+  await uopCard.getByRole('button', { name: 'Compare this offer' }).click()
+  await expect(page).toHaveURL(/\/compare$/)
+  const offerA = page.getByRole('group', { name: 'Offer A' })
+  const offerB = page.getByRole('group', { name: 'Offer B' })
+  await expect(offerA.getByRole('combobox', { name: 'Contract' })).toHaveValue('UoP')
+  await expect(offerA.getByRole('spinbutton', { name: 'Gross amount' })).toHaveValue('400')
+  await expect(offerA.getByRole('combobox', { name: 'Currency' })).toHaveValue('EUR')
+  await expect(offerA.getByRole('combobox', { name: 'Salary period' })).toHaveValue('day')
+  await expect(offerA.getByRole('combobox', { name: 'Paid days per month' })).toHaveValue('18')
+  await expect(offerB.getByRole('spinbutton', { name: 'Gross amount' })).toBeEmpty()
+  const results = page.getByRole('region', { name: 'Annual take-home', exact: true })
+  await expect(results.getByText('Offer A · UoP')).toBeVisible()
+  await expect(results.getByText(/^[\d,.]+ PLN$/)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+})
