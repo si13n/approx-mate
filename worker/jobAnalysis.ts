@@ -1,6 +1,7 @@
 import {
   isJobLink,
   isRecord,
+  jobAnalysisFields,
   MAX_JOB_TEXT_LENGTH,
   normalizeJobText,
   type JobAnalysisError,
@@ -110,5 +111,12 @@ export async function getJobAnalysisResponse(
 
   const model = env.OPENAI_JOB_XRAY_MODEL?.trim() || undefined
   const result = await extractJobAnalysis(text, env.OPENAI_API_KEY, model, fetcher)
-  return json("analysis" in result && "url" in input ? { ...result, sourceUrl: input.url.href } : result)
+  if ("analysis" in result && "url" in input) {
+    const { analysis } = result
+    if (!jobAnalysisFields.some((field) => analysis[field].evidence.length > 0)) {
+      return json({ error: "JOB_SOURCE_UNREADABLE" })
+    }
+    return json({ analysis, sourceUrl: input.url.href })
+  }
+  return json(result)
 }
