@@ -49,7 +49,7 @@ export function JobXRayPreview() {
           </section>
         </div>
         <section className="xray-summary" aria-labelledby="xray-summary-heading">
-          <h3 id="xray-summary-heading"><span aria-hidden="true">✦</span> AI summary</h3>
+          <h3 id="xray-summary-heading"><span aria-hidden="true">✦</span> At a glance</h3>
           <p>Hybrid work and contract options are stated. The reporting line and on-call expectations are unclear.</p>
         </section>
       </div>

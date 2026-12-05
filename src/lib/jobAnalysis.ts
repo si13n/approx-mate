@@ -12,7 +12,20 @@ export interface JobFact {
   evidence: string[]
 }
 
-export type JobAnalysis = Record<JobAnalysisField, JobFact>
+export const jobDetailFields = [
+  "salaryCurrencyPeriod", "salaryBasis", "variablePay", "seniority", "experience",
+  "workArrangement", "hours", "team", "hiring", "start",
+] as const
+export const jobDetailLists = ["required", "preferred", "responsibilities", "benefits", "risks"] as const
+export const MAX_DETAIL_ITEMS = 5
+export type JobDetailField = typeof jobDetailFields[number]
+export type JobDetailList = typeof jobDetailLists[number]
+
+export type JobDetails = {
+  facts: Record<JobDetailField, JobFact>
+} & Record<JobDetailList, string[]>
+
+export type JobAnalysis = Record<JobAnalysisField, JobFact> & { details?: JobDetails }
 
 const errorCodes = [
   "METHOD_NOT_ALLOWED",
@@ -33,19 +46,41 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
+function isEvidence(value: unknown, limit: number): value is string[] {
+  return Array.isArray(value) && value.length <= limit && value.every((item) =>
+    typeof item === "string" && item.trim().length > 0 && item.length <= MAX_EVIDENCE_LENGTH,
+  )
+}
+
+function isJobFact(fact: unknown): fact is JobFact {
+  return isRecord(fact)
+    && Object.keys(fact).length === 2
+    && jobFactStatuses.some((status) => status === fact.status)
+    && isEvidence(fact.evidence, MAX_EVIDENCE_ITEMS)
+}
+
+function isJobDetails(value: unknown): value is JobDetails {
+  if (!isRecord(value) || Object.keys(value).length !== jobDetailLists.length + 1) return false
+  const facts = value.facts
+  return isRecord(facts)
+    && Object.keys(facts).length === jobDetailFields.length
+    && jobDetailFields.every((key) => isJobFact(facts[key]))
+    && jobDetailLists.every((key) => isEvidence(value[key], MAX_DETAIL_ITEMS))
+}
+
 export function isJobAnalysis(value: unknown): value is JobAnalysis {
-  if (!isRecord(value) || Object.keys(value).length !== jobAnalysisFields.length) return false
-  return jobAnalysisFields.every((key) => {
-    const fact = value[key]
-    return isRecord(fact)
-      && Object.keys(fact).length === 2
-      && jobFactStatuses.some((status) => status === fact.status)
-      && Array.isArray(fact.evidence)
-      && fact.evidence.length <= MAX_EVIDENCE_ITEMS
-      && fact.evidence.every((item) =>
-        typeof item === "string" && item.trim().length > 0 && item.length <= MAX_EVIDENCE_LENGTH,
-      )
-  })
+  if (!isRecord(value)) return false
+  const hasDetails = Object.prototype.hasOwnProperty.call(value, "details")
+  return Object.keys(value).length === jobAnalysisFields.length + Number(hasDetails)
+    && jobAnalysisFields.every((key) => isJobFact(value[key]))
+    && (!hasDetails || isJobDetails(value.details))
+}
+
+export function hasJobEvidence(analysis: JobAnalysis): boolean {
+  const details = analysis.details
+  return jobAnalysisFields.some((key) => analysis[key].evidence.length > 0)
+    || Boolean(details && (jobDetailFields.some((key) => details.facts[key].evidence.length > 0)
+      || jobDetailLists.some((key) => details[key].length > 0)))
 }
 
 export function isJobAnalysisError(value: unknown): value is JobAnalysisError {
