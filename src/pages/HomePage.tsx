@@ -1,13 +1,22 @@
-import { useMemo, useRef, useState } from "react"
+import { useMemo, useState } from "react"
 import { DEFAULT_TAX_PROFILE } from "../config/tax"
 import { Footer } from "../components/Footer"
 import { Header } from "../components/Header"
 import { Button } from "../components/ui/Button"
 import { translations } from "../i18n/translations"
 import { trackLanguageChanged } from "../lib/analytics"
+import {
+  HOME_GROSS_MIN,
+  isHomeGrossAmount,
+  openCalculatorWithHomeGross,
+} from "../lib/homeCalculatorScenario"
+import { MAX_MONTHLY_PLN_SLIDER_AMOUNT } from "../lib/salaryPeriod"
 import { calculateB2BFromGross } from "../lib/taxCalculations"
 import type { Lang } from "../types"
 import "./HomePage.css"
+
+const formatAmount = (amount: number) =>
+  Math.round(amount).toLocaleString("pl-PL")
 
 function SalarySlider({
   sliderValue,
@@ -16,70 +25,55 @@ function SalarySlider({
   sliderValue: number
   onSliderChange: (value: number) => void
 }) {
-  const sliderMin = 5000
-  const sliderMax = 100000
-  const activeTrackRef = useRef<HTMLDivElement>(null)
-
-  const getTrackWidth = (value: number) => {
-    const fraction = Math.min(
-      1,
-      Math.max(0, (value - sliderMin) / (sliderMax - sliderMin)),
-    )
-
-    // Align the fill with the centre of the 26px mobile thumb.
-    return `calc(${fraction * 100}% + ${13 - fraction * 26}px)`
-  }
+  const fraction =
+    (sliderValue - HOME_GROSS_MIN) / (MAX_MONTHLY_PLN_SLIDER_AMOUNT - HOME_GROSS_MIN)
+  // Align the fill with the centre of the 26px mobile thumb.
+  const trackWidth = `calc(${fraction * 100}% + ${13 - fraction * 26}px)`
 
   return (
     <div className="home-slider">
       <div className="home-slider__track-area">
         <div className="home-slider__track" />
         <div
-          ref={activeTrackRef}
           className="home-slider__active-track"
-          style={{ width: getTrackWidth(sliderValue) }}
+          style={{ width: trackWidth }}
         />
         <input
           type="range"
-          min={sliderMin}
-          max={sliderMax}
+          min={HOME_GROSS_MIN}
+          max={MAX_MONTHLY_PLN_SLIDER_AMOUNT}
           step={100}
           value={sliderValue}
           aria-label="Monthly gross salary in PLN"
-          onChange={(event) => {
-            const value = event.currentTarget.valueAsNumber
-            if (activeTrackRef.current) {
-              activeTrackRef.current.style.width = getTrackWidth(value)
-            }
-            onSliderChange(value)
-          }}
+          onChange={(event) => onSliderChange(event.currentTarget.valueAsNumber)}
           className="new-home-salary-slider"
         />
       </div>
       <div className="home-slider__labels">
-        <span>5 000</span>
-        <span>100 000</span>
+        <span>{formatAmount(HOME_GROSS_MIN)}</span>
+        <span>{formatAmount(MAX_MONTHLY_PLN_SLIDER_AMOUNT)}</span>
       </div>
     </div>
   )
 }
 
 export function HomePage() {
-  const [sliderValue, setSliderValue] = useState(22000)
+  const [amountInput, setAmountInput] = useState(() => formatAmount(22_000))
   const [lang, setLang] = useState<Lang>("en")
   const t = translations[lang]
+  const digits = amountInput.replace(/\s/g, "")
+  const parsedAmount = /^\d+$/.test(digits) ? Number(digits) : NaN
+  const amount = isHomeGrossAmount(parsedAmount) ? parsedAmount : null
+  const sliderValue = Math.min(
+    MAX_MONTHLY_PLN_SLIDER_AMOUNT,
+    Math.max(HOME_GROSS_MIN, parsedAmount || HOME_GROSS_MIN),
+  )
 
-  const result = useMemo(() => {
-    const calculation = calculateB2BFromGross(sliderValue, DEFAULT_TAX_PROFILE)
-
-    return {
-      gross: sliderValue,
-      netAfterCosts: Math.max(0, calculation.monthlyNet - 1000),
-    }
-  }, [sliderValue])
-
-  const formatAmount = (amount: number) =>
-    Math.round(amount).toLocaleString("pl-PL")
+  const netAfterCosts = useMemo(() => {
+    if (amount === null) return null
+    const calculation = calculateB2BFromGross(amount, DEFAULT_TAX_PROFILE)
+    return Math.max(0, calculation.monthlyNet - 1000)
+  }, [amount])
 
   return (
     <div className="home-page">
@@ -131,29 +125,54 @@ export function HomePage() {
             </p>
           </section>
 
-          <div className="home-calculator-region">
+          <form
+            className="home-calculator-region"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (amount !== null) openCalculatorWithHomeGross(amount)
+            }}
+          >
             <section
               className="home-calculator-controls"
               aria-label="Salary calculator preview"
             >
               <div className="home-amount">
-                <span className="home-amount__value">
-                  {formatAmount(result.gross)}
-                </span>
+                <input
+                  className="home-amount__value"
+                  type="text"
+                  inputMode="numeric"
+                  size={7}
+                  aria-label={t.homeGrossAmount}
+                  aria-invalid={amount === null}
+                  aria-describedby={amount === null ? "home-amount-error" : undefined}
+                  value={amountInput}
+                  onChange={(event) => setAmountInput(event.currentTarget.value)}
+                  onBlur={() => {
+                    if (amount !== null) setAmountInput(formatAmount(amount))
+                  }}
+                />
                 <span className="home-amount__unit">PLN / month</span>
               </div>
 
               <SalarySlider
                 sliderValue={sliderValue}
-                onSliderChange={setSliderValue}
+                onSliderChange={(value) => setAmountInput(formatAmount(value))}
               />
+              {amount === null && (
+                <p className="home-amount__error" id="home-amount-error" role="status">
+                  {t.homeGrossAmountRange(
+                    formatAmount(HOME_GROSS_MIN),
+                    formatAmount(MAX_MONTHLY_PLN_SLIDER_AMOUNT),
+                  )}
+                </p>
+              )}
             </section>
 
             <section className="home-result" aria-live="polite">
               <div className="home-result__main">
                 <span className="home-result__lead">You keep</span>
                 <span className="home-result__value">
-                  {formatAmount(result.netAfterCosts)}
+                  {netAfterCosts === null ? "—" : formatAmount(netAfterCosts)}
                 </span>
                 <span className="home-result__currency">PLN</span>
               </div>
@@ -161,21 +180,20 @@ export function HomePage() {
                 B2B · Ryczałt 12% · Poland · 2026
               </p>
               <Button
+                type="submit"
                 variant="brand"
+                disabled={amount === null}
                 className="home-result__cta"
                 style={{
                   background:
                     "linear-gradient(100deg, #7a45fa 0%, #40abff 100%)",
                   fontWeight: 500,
                 }}
-                onClick={() => {
-                  window.location.href = "/calculator"
-                }}
               >
                 Calculate in detail →
               </Button>
             </section>
-          </div>
+          </form>
         </main>
 
         <Footer t={t} />

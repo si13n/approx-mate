@@ -2,7 +2,7 @@ import type { CSSProperties } from "react"
 import type { TaxProfile } from "../../config/tax"
 import type { Translation } from "../../i18n/translations"
 import { SYM } from "../../lib/formatting"
-import { fromMonthlyAmount } from "../../lib/salaryPeriod"
+import { fromMonthlyAmount, MAX_MONTHLY_PLN_SLIDER_AMOUNT } from "../../lib/salaryPeriod"
 import type { Currency, InputType, SalaryInputPeriod } from "../../types"
 
 export interface QuickScenario {
@@ -41,7 +41,7 @@ function formatEditableAmount(value: string) {
 
 export function TargetPanel(props: TargetPanelProps) {
   const monthlyMin = 1_000
-  const monthlyMax = props.currency === "PLN" ? 50_000 : 10_000
+  const monthlyMax = props.currency === "PLN" ? MAX_MONTHLY_PLN_SLIDER_AMOUNT : 10_000
   const sliderMin = fromMonthlyAmount(monthlyMin, props.period)
   const sliderMax = fromMonthlyAmount(monthlyMax, props.period)
   const sliderStep =
