@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { MAX_JOB_TEXT_LENGTH, type JobAnalysis } from "../src/lib/jobAnalysis"
+import { MAX_JOB_TEXT_LENGTH, type JobAnalysis, type JobFactStatus } from "../src/lib/jobAnalysis"
 import { getJobAnalysisResponse, type JobAnalysisEnv } from "./jobAnalysis"
 import { jobAnalysisFixtures } from "./jobAnalysisFixtures"
 
@@ -24,6 +24,11 @@ function provider(analysis: JobAnalysis) {
     output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify(analysis) }] }],
     usage: { output_tokens: 200 },
   })
+}
+
+function withoutEvidence(status: JobFactStatus): JobAnalysis {
+  const fact = { status, evidence: [] }
+  return { title: fact, company: fact, salary: fact, contract: fact, workMode: fact, location: fact }
 }
 
 describe("job analysis worker", () => {
@@ -156,6 +161,58 @@ describe("job analysis worker", () => {
     const limited = await getJobAnalysisResponse(request(input), environment(), fetcher)
     expect(await limited.json()).toEqual({ error: "AI_RATE_LIMITED" })
     expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+
+  it("recognizes quotes wrapped in punctuation only if the inner wording is in the vacancy", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(provider({
+      ...first.expected,
+      salary: { status: "present", evidence: ["“EUR 80,000–95,000 gross per year”", "“EUR 200,000”"] },
+    }))
+    const response = await getJobAnalysisResponse(request({ kind: "text", value: first.vacancy }), environment(), fetcher)
+    expect(await response.json()).toMatchObject({ analysis: { salary: first.expected.salary } })
+  })
+
+  it("retries a quote-free model result with a short evidence excerpt and checks it against the full input", async () => {
+    const vacancy = [
+      "Senior QA Engineer", "Example Company", "Kraków",
+      ...Array(20).fill("Our engineering team works together to ship improvements and support colleagues."),
+      "14 000 PLN gross per month", "18 000 PLN gross per month", "Hybrid, UoP",
+    ].join("\n")
+    const empty = withoutEvidence("ambiguous")
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(provider({ ...empty, salary: { status: "conflict", evidence: [] } }))
+      .mockResolvedValueOnce(provider({
+        ...empty,
+        title: { status: "present", evidence: ["Senior QA Engineer"] },
+        company: { status: "present", evidence: ["Invented Company"] },
+        salary: { status: "present", evidence: ["14 000 PLN gross per month"] },
+      }))
+    const response = await getJobAnalysisResponse(request({ kind: "text", value: vacancy }), environment(), fetcher)
+    const input = JSON.parse(fetcher.mock.calls[1][1]?.body as string).input as string
+    expect(input.length).toBeLessThanOrEqual(360)
+    expect(input).toContain("14 000 PLN gross per month\n18 000 PLN gross per month")
+    expect(fetcher.mock.calls[0][1]?.signal).toBe(fetcher.mock.calls[1][1]?.signal)
+    expect(await response.json()).toMatchObject({
+      analysis: {
+        title: { status: "present", evidence: ["Senior QA Engineer"] },
+        company: { status: "ambiguous", evidence: [] },
+        salary: { status: "ambiguous", evidence: ["14 000 PLN gross per month"] },
+      },
+    })
+  })
+
+  it("asks for pasted text when a public page yields no verifiable evidence", async () => {
+    const empty = withoutEvidence("not_mentioned")
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("<html></html>", { headers: { "Content-Type": "text/html" } }))
+      .mockResolvedValueOnce(provider(empty))
+    const response = await getJobAnalysisResponse(
+      request({ kind: "url", value: "https://job-boards.greenhouse.io/example/jobs/123" }),
+      environment(), fetcher, async () => "Unavailable vacancy page",
+    )
+    expect(response.status).toBe(422)
+    expect(await response.json()).toEqual({ error: "JOB_SOURCE_UNREADABLE" })
+    expect(fetcher).toHaveBeenCalledTimes(2)
   })
 
   it("discards a refusal and incomplete provider output", async () => {
