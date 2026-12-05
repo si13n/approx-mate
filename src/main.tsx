@@ -1,5 +1,6 @@
 import { StrictMode, type ReactNode } from "react"
 import ReactDOM from "react-dom/client"
+import { takeHomeCalculatorScenario } from "./lib/homeCalculatorScenario"
 import { CalculatorPage } from "./pages/CalculatorPage"
 import { HomePage } from "./pages/HomePage"
 import { JobXRayPage } from "./pages/JobXRayPage"
@@ -14,7 +15,7 @@ let page: ReactNode
 if (pathname === "/") {
   page = <HomePage />
 } else if (pathname === "/calculator") {
-  page = <CalculatorPage />
+  page = <CalculatorPage initialScenario={takeHomeCalculatorScenario()} />
 } else if (pathname === "/job-xray") {
   page = <JobXRayPage />
 } else if (pathname === "/how-it-works") {

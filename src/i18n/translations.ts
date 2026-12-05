@@ -7,6 +7,8 @@ export interface Translation {
   desiredNetDesc: string
   offeredGrossDesc: string
   amount: string
+  homeGrossAmount: string
+  homeGrossAmountRange: (min: string, max: string) => string
   quickAmount: string
   taxProfile: string
   editTaxProfile: string
@@ -77,6 +79,8 @@ const en: Translation = {
   desiredNetDesc: "I know my take-home",
   offeredGrossDesc: "I have an offer",
   amount: "Amount",
+  homeGrossAmount: "Monthly gross amount in PLN",
+  homeGrossAmountRange: (min, max) => `Enter a whole amount from ${min} to ${max} PLN.`,
   quickAmount: "Quick amount",
   taxProfile: "Tax profile",
   editTaxProfile: "Edit tax profile",
@@ -150,6 +154,8 @@ const pl: Translation = {
   desiredNetDesc: "Znam kwotę na rękę",
   offeredGrossDesc: "Mam ofertę",
   amount: "Kwota",
+  homeGrossAmount: "Miesięczna kwota brutto w PLN",
+  homeGrossAmountRange: (min, max) => `Podaj kwotę od ${min} do ${max} PLN w pełnych złotych.`,
   quickAmount: "Szybka kwota",
   taxProfile: "Profil podatkowy",
   editTaxProfile: "Edytuj profil",
@@ -223,6 +229,8 @@ const ua: Translation = {
   desiredNetDesc: "Знаю суму на руки",
   offeredGrossDesc: "Маю пропозицію",
   amount: "Сума",
+  homeGrossAmount: "Місячна сума брутто в PLN",
+  homeGrossAmountRange: (min, max) => `Введіть цілу суму від ${min} до ${max} PLN.`,
   quickAmount: "Швидка сума",
   taxProfile: "Податковий профіль",
   editTaxProfile: "Редагувати профіль",

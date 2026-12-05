@@ -89,7 +89,7 @@
 .home-calculator-controls {
   display: flex;
   width: 100%;
-  height: 108px;
+  min-height: 108px;
   flex-direction: column;
   align-items: center;
   gap: 12px;
@@ -98,6 +98,7 @@
 .home-amount {
   display: flex;
   height: 52px;
+  max-width: 100%;
   align-items: baseline;
   justify-content: center;
   gap: 10px;
@@ -105,12 +106,39 @@
 }
 
 .home-amount__value {
+  min-width: 4ch;
+  max-width: 7ch;
+  padding: 0;
+  field-sizing: content;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: inset 0 -1px var(--color-border-strong);
   color: var(--color-text-primary);
   font-family: var(--font-display);
   font-size: 44px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   line-height: 52px;
   letter-spacing: -1.5px;
+  text-align: center;
+}
+
+.home-amount__value:hover {
+  background: var(--color-surface-subtle);
+}
+
+.home-amount__value:focus-visible,
+input[type="range"].new-home-salary-slider:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.home-amount__error {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  text-align: center;
 }
 
 .home-amount__unit {
@@ -356,7 +384,7 @@ input[type="range"].new-home-salary-slider::-moz-range-thumb {
   }
 
   .home-calculator-controls {
-    height: 136px;
+    min-height: 136px;
   }
 
   .home-amount {

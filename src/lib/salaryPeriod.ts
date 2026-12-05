@@ -1,6 +1,7 @@
 import type { SalaryInputPeriod } from "../types"
 
 export const HOURS_PER_MONTH = 160
+export const MAX_MONTHLY_PLN_SLIDER_AMOUNT = 100_000
 
 export function toMonthlyAmount(amount: number, period: SalaryInputPeriod) {
   if (period === "hour") return amount * HOURS_PER_MONTH

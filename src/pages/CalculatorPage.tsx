@@ -19,6 +19,7 @@ import {
 } from "../lib/analytics"
 import { useExchangeRates } from "../lib/exchangeRates"
 import { fmt, toPLN } from "../lib/formatting"
+import type { HomeCalculatorScenario } from "../lib/homeCalculatorScenario"
 import {
   convertSalaryPeriod,
   HOURS_PER_MONTH,
@@ -33,13 +34,18 @@ import {
 import { useTaxProfile } from "../lib/useTaxProfile"
 import type { Currency, InputType, Lang, SalaryInputPeriod } from "../types"
 
-export function CalculatorPage() {
+export function CalculatorPage({
+  initialScenario,
+}: {
+  initialScenario?: HomeCalculatorScenario
+}) {
   const [lang, setLang] = useState<Lang>("en")
-  const [inputType, setInputType] = useState<InputType>("net")
-  const [rawAmount, setRawAmount] = useState("5000")
-  const [currency, setCurrency] = useState<Currency>("USD")
-  const [period, setPeriod] = useState<SalaryInputPeriod>("month")
-  const [sliderValue, setSliderValue] = useState(5000)
+  const initialAmount = initialScenario?.amount ?? 5_000
+  const [inputType, setInputType] = useState<InputType>(initialScenario?.type ?? "net")
+  const [rawAmount, setRawAmount] = useState(String(initialAmount))
+  const [currency, setCurrency] = useState<Currency>(initialScenario?.currency ?? "USD")
+  const [period, setPeriod] = useState<SalaryInputPeriod>(initialScenario?.period ?? "month")
+  const [sliderValue, setSliderValue] = useState(initialAmount)
   const [copied, setCopied] = useState(false)
   const [taxProfileOpen, setTaxProfileOpen] = useState(false)
   const { rates } = useExchangeRates()
