@@ -16,17 +16,19 @@ import "./JobXRayPage.css"
 type View =
   | { type: "idle" | "sample" | "pending" }
   | { type: "error"; error: JobAnalysisError }
-  | { type: "result"; analysis: JobAnalysis }
+  | { type: "result"; analysis: JobAnalysis; sourceUrl?: string }
 
 export function JobXRayPage() {
   const [lang, setLang] = useState<Lang>("en")
   const [jobSource, setJobSource] = useState("")
   const [view, setView] = useState<View>({ type: "idle" })
   const inFlight = useRef(false)
+  const sourceField = useRef<HTMLTextAreaElement>(null)
   const t = translations[lang]
   const copy = jobXRayCopy[lang]
   const pending = view.type === "pending"
   const sample = view.type === "sample"
+  const pasteFallback = view.type === "error" && (view.error === "JOB_INPUT_UNSUPPORTED" || view.error === "JOB_SOURCE_UNREADABLE")
 
   async function handleAnalyze(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -37,7 +39,7 @@ export function JobXRayPage() {
     try {
       const result = await requestJobAnalysis(jobSource)
       setView("analysis" in result
-        ? { type: "result", analysis: result.analysis }
+        ? { type: "result", analysis: result.analysis, sourceUrl: result.sourceUrl }
         : { type: "error", error: result.error })
     } finally {
       inFlight.current = false
@@ -71,6 +73,7 @@ export function JobXRayPage() {
               <label className="sr-only" htmlFor="job-xray-source">{copy.placeholder}</label>
               <textarea
                 id="job-xray-source"
+                ref={sourceField}
                 rows={3}
                 maxLength={MAX_JOB_TEXT_LENGTH}
                 value={jobSource}
@@ -100,7 +103,19 @@ export function JobXRayPage() {
         </section>
 
         {pending && <p className="mt-4 text-sm text-text-secondary" role="status">{copy.loading}</p>}
-        {view.type === "error" && <p className="mt-4 text-sm text-danger" role="alert">{copy.errors[view.error]}</p>}
+        {view.type === "error" && (
+          <div className="mt-4">
+            <p className="text-sm text-danger" role="alert">{copy.errors[view.error]}</p>
+            {pasteFallback && (
+              <Button variant="ghost" size="sm" className="-ml-3 mt-1" onClick={() => {
+                sourceField.current?.focus()
+                sourceField.current?.select()
+              }}>
+                {copy.pasteText}
+              </Button>
+            )}
+          </div>
+        )}
         {sample && (
           <div className="mt-4">
             <p className="text-sm font-semibold">{copy.sample}</p>
@@ -108,7 +123,7 @@ export function JobXRayPage() {
             <JobXRayPreview />
           </div>
         )}
-        {view.type === "result" && <JobXRayResult analysis={view.analysis} lang={lang} />}
+        {view.type === "result" && <JobXRayResult analysis={view.analysis} sourceUrl={view.sourceUrl} lang={lang} />}
 
         <RecommendedNext page="job-xray" />
       </main>

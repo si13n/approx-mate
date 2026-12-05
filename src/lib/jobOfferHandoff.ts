@@ -1,0 +1,73 @@
+import type { Currency, Lang, SalaryInputPeriod } from "../types"
+import type { OfferCompensation, OfferContract } from "./compareOffers"
+import { isRecord } from "./jobAnalysis"
+
+export const jobOfferCurrencies = ["PLN", "EUR", "USD"] as const satisfies readonly Currency[]
+export const jobOfferPeriods = ["month", "year", "day", "hour"] as const satisfies readonly SalaryInputPeriod[]
+export const jobOfferContracts = ["B2B", "UoP"] as const satisfies readonly OfferContract[]
+export type JobAmountKind = "gross" | "invoice" | "net"
+export type CompareSlot = "A" | "B"
+
+export interface ConfirmedJobOffer extends OfferCompensation {
+  amountKind: JobAmountKind
+  lang: Lang
+}
+
+const storageKey = "approxmate.jobOfferHandoff"
+
+export function readOfferCompensation(value: unknown): OfferCompensation | undefined {
+  if (!isRecord(value)) return
+  const { amount, currency, period, contract, paidDaysPerMonth } = value
+  if (
+    typeof amount === "number" && Number.isFinite(amount) && amount > 0
+    && (currency === "PLN" || currency === "EUR" || currency === "USD")
+    && (period === "month" || period === "year" || period === "day" || period === "hour")
+    && (contract === "B2B" || contract === "UoP")
+    && typeof paidDaysPerMonth === "number" && Number.isInteger(paidDaysPerMonth)
+    && paidDaysPerMonth >= 1 && paidDaysPerMonth <= 31
+  ) return { amount, currency, period, contract, paidDaysPerMonth }
+}
+
+export function readConfirmedJobOffer(value: unknown): ConfirmedJobOffer | undefined {
+  const compensation = readOfferCompensation(value)
+  if (!compensation || !isRecord(value)) return
+  const { amountKind, lang } = value
+  if (amountKind !== "net" && amountKind !== "invoice" && amountKind !== "gross") return
+  if (amountKind !== "net" && amountKind !== (compensation.contract === "B2B" ? "invoice" : "gross")) return
+  if (lang !== "en" && lang !== "pl" && lang !== "ua") return
+  return { ...compensation, amountKind, lang }
+}
+
+type JobOfferDestination = "calculator" | CompareSlot
+
+export function openConfirmedJobOffer(offer: ConfirmedJobOffer, destination: JobOfferDestination): boolean {
+  if (offer.amountKind === "net" && destination !== "calculator") return false
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify({ offer, destination }))
+  } catch {
+    return false
+  }
+  window.location.assign(destination === "calculator" ? "/calculator?from=job-xray" : "/compare?from=job-xray")
+  return true
+}
+
+export function takeJobOffer(page: "calculator" | "compare"): { offer: ConfirmedJobOffer; destination: JobOfferDestination } | undefined {
+  const url = new URL(window.location.href)
+  if (url.searchParams.get("from") !== "job-xray") return
+  url.searchParams.delete("from")
+  window.history.replaceState(window.history.state, "", url)
+  try {
+    const stored = sessionStorage.getItem(storageKey)
+    sessionStorage.removeItem(storageKey)
+    if (!stored) return
+    const payload: unknown = JSON.parse(stored)
+    if (!isRecord(payload)) return
+    const { destination } = payload
+    const offer = readConfirmedJobOffer(payload.offer)
+    if (!offer || (destination !== "calculator" && destination !== "A" && destination !== "B")) return
+    if (page === "calculator" ? destination !== "calculator" : destination === "calculator" || offer.amountKind === "net") return
+    return { offer, destination }
+  } catch {
+    // Invalid or blocked session storage leaves the destination editable.
+  }
+}

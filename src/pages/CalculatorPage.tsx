@@ -20,6 +20,7 @@ import {
 import { useExchangeRates } from "../lib/exchangeRates"
 import { fmt, toPLN } from "../lib/formatting"
 import type { HomeCalculatorScenario } from "../lib/homeCalculatorScenario"
+import type { ConfirmedJobOffer } from "../lib/jobOfferHandoff"
 import {
   convertSalaryPeriod,
   DEFAULT_PAID_DAYS_PER_MONTH,
@@ -37,16 +38,19 @@ import type { Currency, InputType, Lang, SalaryInputPeriod } from "../types"
 
 export function CalculatorPage({
   initialScenario,
+  jobOffer,
 }: {
   initialScenario?: HomeCalculatorScenario
+  jobOffer?: ConfirmedJobOffer
 }) {
-  const [lang, setLang] = useState<Lang>("en")
-  const initialAmount = initialScenario?.amount ?? 5_000
-  const [inputType, setInputType] = useState<InputType>(initialScenario?.type ?? "net")
+  const [lang, setLang] = useState<Lang>(jobOffer?.lang ?? "en")
+  const initialAmount = jobOffer?.amount ?? initialScenario?.amount ?? 5_000
+  const jobInputType = jobOffer?.amountKind === "net" ? "net" : "gross"
+  const [inputType, setInputType] = useState<InputType>((jobOffer ? jobInputType : initialScenario?.type) ?? "net")
   const [rawAmount, setRawAmount] = useState(String(initialAmount))
-  const [currency, setCurrency] = useState<Currency>(initialScenario?.currency ?? "USD")
-  const [period, setPeriod] = useState<SalaryInputPeriod>(initialScenario?.period ?? "month")
-  const [paidDays, setPaidDays] = useState(DEFAULT_PAID_DAYS_PER_MONTH)
+  const [currency, setCurrency] = useState<Currency>(jobOffer?.currency ?? initialScenario?.currency ?? "USD")
+  const [period, setPeriod] = useState<SalaryInputPeriod>(jobOffer?.period ?? initialScenario?.period ?? "month")
+  const [paidDays, setPaidDays] = useState(jobOffer?.paidDaysPerMonth ?? DEFAULT_PAID_DAYS_PER_MONTH)
   const [sliderValue, setSliderValue] = useState(initialAmount)
   const [copied, setCopied] = useState(false)
   const [taxProfileOpen, setTaxProfileOpen] = useState(false)
@@ -171,6 +175,7 @@ export function CalculatorPage({
         <AppShell>
           {results ? (
             <CalculatorWorkspace
+              importedContract={jobOffer?.contract}
               rawAmount={rawAmount}
               amount={amount}
               currency={currency}

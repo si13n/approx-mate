@@ -73,17 +73,87 @@ test('preserves the pasted vacancy through loading, failure, and retry on mobile
   ])
 })
 
-test('asks the user to paste vacancy text when given a link', async ({ jobXRayPage, page }) => {
-  const link = 'https://example.com/jobs/123'
-  let posted = false
+test('keeps the URL and makes it easy to paste text when the source cannot be read', async ({ jobXRayPage, page }) => {
+  const link = 'https://www.pracuj.pl/praca/qa-engineer,oferta,123'
   await page.route('**/api/job-analysis', (route) => {
-    posted = true
-    return route.abort()
+    expect(route.request().postDataJSON()).toEqual({ input: { kind: 'url', value: link } })
+    return route.fulfill({ status: 422, json: { error: 'JOB_SOURCE_UNREADABLE' } })
   })
 
   await jobXRayPage.goto()
   await jobXRayPage.submitVacancy(link)
-  await expect(page.getByRole('alert')).toHaveText('Paste the job description instead of the link.')
+  await expect(page.getByRole('alert')).toContainText('Paste the job description instead')
   await expect(jobXRayPage.vacancyInput).toHaveValue(link)
-  expect(posted).toBe(false)
+  await page.getByRole('button', { name: 'Use vacancy text instead' }).click()
+  await expect(jobXRayPage.vacancyInput).toBeFocused()
+  expect(await jobXRayPage.vacancyInput.evaluate((field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd])).toEqual([0, link.length])
+})
+
+const analysis = {
+  title: { status: 'present', evidence: ['Senior QA Engineer'] },
+  company: { status: 'not_mentioned', evidence: [] },
+  salary: { status: 'present', evidence: ['14 000–18 000 PLN gross per month'] },
+  contract: { status: 'present', evidence: ['UoP'] },
+  workMode: { status: 'present', evidence: ['Hybrid'] },
+  location: { status: 'present', evidence: ['Kraków'] },
+}
+
+test('requires an explicit range choice and preserves the other Compare offer on mobile', async ({ jobXRayPage, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/compare')
+  const offerA = page.getByRole('group', { name: 'Offer A' })
+  await offerA.getByLabel(/Invoice/).fill('23000')
+  await offerA.getByLabel(/Unbilled days/).fill('12')
+
+  const url = 'https://www.pracuj.pl/praca/qa-engineer,oferta,123'
+  await page.route('**/api/job-analysis', (route) => route.fulfill({ json: { analysis, sourceUrl: url } }))
+  await jobXRayPage.goto()
+  await jobXRayPage.submitVacancy(url)
+  await expect(page.getByRole('link', { name: 'View original offer' })).toHaveAttribute('href', url)
+  await page.getByText('Confirm compensation', { exact: true }).click()
+  const lower = page.getByRole('button', { name: '14,000', exact: true })
+  const upper = page.getByRole('button', { name: '18,000', exact: true })
+  const compare = page.getByRole('button', { name: 'Use as Offer B' })
+  await expect(lower).toBeVisible()
+  await expect(upper).toBeVisible()
+  await expect(page.getByRole('spinbutton', { name: 'Amount', exact: true })).toBeEmpty()
+  await expect(compare).toBeDisabled()
+  await upper.click()
+  await page.getByRole('combobox', { name: 'Currency', exact: true }).selectOption('PLN')
+  await page.getByRole('combobox', { name: 'Salary period', exact: true }).selectOption('month')
+  await page.getByRole('combobox', { name: 'Contract', exact: true }).selectOption('UoP')
+  await expect(compare).toBeDisabled()
+  await page.getByRole('combobox', { name: 'Amount type', exact: true }).selectOption('gross')
+  await compare.click()
+
+  await expect(page).toHaveURL(/\/compare$/)
+  await expect(offerA.getByLabel(/Invoice/)).toHaveValue('23000')
+  await expect(offerA.getByLabel(/Unbilled days/)).toHaveValue('12')
+  const offerB = page.getByRole('group', { name: 'Offer B' })
+  await expect(offerB.getByLabel(/Gross/)).toHaveValue('18000')
+  await expect(offerB.getByLabel('Contract')).toHaveValue('UoP')
+  await page.reload()
+  await expect(offerA.getByLabel(/Invoice/)).toHaveValue('23000')
+  await expect(offerB.getByLabel(/Gross/)).toHaveValue('18000')
+})
+
+test('sends take-home pay and the confirmed daily period to Calculator only', async ({ jobXRayPage, page }) => {
+  await page.route('**/api/job-analysis', (route) => route.fulfill({ json: { analysis } }))
+  await jobXRayPage.goto()
+  await jobXRayPage.submitVacancy('Senior QA Engineer with compensation to be clarified.')
+  await page.getByText('Confirm compensation', { exact: true }).click()
+  await page.getByRole('spinbutton', { name: 'Amount', exact: true }).fill('560')
+  await page.getByRole('combobox', { name: 'Currency', exact: true }).selectOption('EUR')
+  await page.getByRole('combobox', { name: 'Salary period', exact: true }).selectOption('day')
+  await page.getByRole('combobox', { name: 'Contract', exact: true }).selectOption('B2B')
+  await page.getByRole('combobox', { name: 'Amount type', exact: true }).selectOption('net')
+  await page.getByLabel('Paid days per month').fill('18')
+  await expect(page.getByRole('button', { name: 'Use as Offer A' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Use as Offer B' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Open Calculator', exact: true }).click()
+
+  await expect(page).toHaveURL(/\/calculator$/)
+  await expect(page.getByText('Contract confirmed in Job X-Ray B2B')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /To take home.*560.*day/i })).toBeVisible()
+  await expect(page.getByText(/18 paid days/)).toBeVisible()
 })

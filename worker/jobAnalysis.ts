@@ -6,6 +6,7 @@ import {
   type JobAnalysisError,
   type JobAnalysisResponse,
 } from "../src/lib/jobAnalysis"
+import { publicJobUrl, readPublicVacancy, vacancyTextFromHtml } from "./jobSource"
 import { extractJobAnalysis } from "./openaiJobXray"
 
 export interface JobAnalysisEnv {
@@ -21,6 +22,7 @@ const errorStatus: Record<JobAnalysisError, number> = {
   JOB_INPUT_INVALID: 400,
   JOB_INPUT_TOO_LONG: 413,
   JOB_INPUT_UNSUPPORTED: 400,
+  JOB_SOURCE_UNREADABLE: 422,
   AI_UNAVAILABLE: 503,
   AI_TIMEOUT: 504,
   AI_RATE_LIMITED: 429,
@@ -33,7 +35,9 @@ function json(payload: JobAnalysisResponse): Response {
   return Response.json(payload, { headers, status: "error" in payload ? errorStatus[payload.error] : 200 })
 }
 
-async function readJobText(request: Request): Promise<string | { error: JobAnalysisError }> {
+type JobInput = { text: string } | { url: URL } | { error: JobAnalysisError }
+
+async function readJobInput(request: Request): Promise<JobInput> {
   const type = request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase()
   if (type !== "application/json" || !request.body) return { error: "JOB_INPUT_INVALID" }
   if (Number(request.headers.get("Content-Length")) > maxRequestBytes) {
@@ -57,8 +61,12 @@ async function readJobText(request: Request): Promise<string | { error: JobAnaly
     }
     const data: unknown = JSON.parse(raw + decoder.decode())
     if (!isRecord(data) || !isRecord(data.input)) return { error: "JOB_INPUT_INVALID" }
-    if (data.input.kind === "url") return { error: "JOB_INPUT_UNSUPPORTED" }
-    if (data.input.kind !== "text" || typeof data.input.value !== "string") {
+    if (typeof data.input.value !== "string") return { error: "JOB_INPUT_INVALID" }
+    if (data.input.kind === "url") {
+      const url = publicJobUrl(data.input.value.trim())
+      return url ? { url } : { error: "JOB_INPUT_UNSUPPORTED" }
+    }
+    if (data.input.kind !== "text") {
       return { error: "JOB_INPUT_INVALID" }
     }
 
@@ -67,7 +75,7 @@ async function readJobText(request: Request): Promise<string | { error: JobAnaly
     if (text.length > MAX_JOB_TEXT_LENGTH) return { error: "JOB_INPUT_TOO_LONG" }
     if (!text) return { error: "JOB_INPUT_INVALID" }
     if (isJobLink(text)) return { error: "JOB_INPUT_UNSUPPORTED" }
-    return text
+    return { text }
   } catch {
     return { error: "JOB_INPUT_INVALID" }
   } finally {
@@ -79,13 +87,14 @@ export async function getJobAnalysisResponse(
   request: Request,
   env: JobAnalysisEnv,
   fetcher: typeof fetch = fetch,
+  extractText = vacancyTextFromHtml,
 ): Promise<Response> {
   if (request.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" })
   const origin = request.headers.get("Origin")
   if (origin && origin !== new URL(request.url).origin) return json({ error: "JOB_INPUT_INVALID" })
 
-  const text = await readJobText(request)
-  if (typeof text !== "string") return json(text)
+  const input = await readJobInput(request)
+  if ("error" in input) return json(input)
   if (!env.OPENAI_API_KEY || !env.JOB_ANALYSIS_RATE_LIMIT) return json({ error: "AI_UNAVAILABLE" })
 
   try {
@@ -96,6 +105,10 @@ export async function getJobAnalysisResponse(
     return json({ error: "AI_UNAVAILABLE" })
   }
 
+  const text = "url" in input ? await readPublicVacancy(input.url, fetcher, extractText) : input.text
+  if (!text) return json({ error: "JOB_SOURCE_UNREADABLE" })
+
   const model = env.OPENAI_JOB_XRAY_MODEL?.trim() || undefined
-  return json(await extractJobAnalysis(text, env.OPENAI_API_KEY, model, fetcher))
+  const result = await extractJobAnalysis(text, env.OPENAI_API_KEY, model, fetcher)
+  return json("analysis" in result && "url" in input ? { ...result, sourceUrl: input.url.href } : result)
 }

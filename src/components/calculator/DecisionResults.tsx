@@ -1,3 +1,4 @@
+import { jobXRayCopy } from "../../i18n/jobXRay"
 import { compareTranslations } from "../../i18n/compare"
 import { compareCalculatorOffer } from "../../lib/compareOfferHandoff"
 import type { OfferContract } from "../../lib/compareOffers"
@@ -19,6 +20,7 @@ export interface Results {
   uop: UoPCalculationResult
 }
 interface DecisionResultsProps {
+  importedContract?: OfferContract
   results: Results
   amount: number
   currency: Currency
@@ -89,6 +91,9 @@ export function DecisionResults(props: DecisionResultsProps) {
         >
           {decisionLabel} {target} / {props.t.salaryPeriod[props.period]}
         </h2>
+        {props.importedContract && (
+          <p className="mt-2 text-sm text-text-secondary">{jobXRayCopy[props.lang].offer.importedContract} {props.importedContract}</p>
+        )}
         <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs leading-5 text-text-secondary">
           <li>{t.taxRulesYear(taxRules.year)}</li>
           <li>{t.monthlyAverageBasis}</li>

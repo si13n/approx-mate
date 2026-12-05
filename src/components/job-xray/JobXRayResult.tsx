@@ -1,10 +1,11 @@
 import { jobXRayCopy } from "../../i18n/jobXRay"
 import type { JobAnalysis } from "../../lib/jobAnalysis"
 import type { Lang } from "../../types"
+import { JobOfferConfirmation } from "./JobOfferConfirmation"
 
 const terms = ["salary", "contract", "workMode", "location"] as const
 
-export function JobXRayResult({ analysis, lang }: { analysis: JobAnalysis; lang: Lang }) {
+export function JobXRayResult({ analysis, sourceUrl, lang }: { analysis: JobAnalysis; sourceUrl?: string; lang: Lang }) {
   const copy = jobXRayCopy[lang]
   const title = analysis.title.status === "present" ? analysis.title.evidence[0] : undefined
   const company = analysis.company.status === "present" ? analysis.company.evidence[0] : undefined
@@ -12,11 +13,18 @@ export function JobXRayResult({ analysis, lang }: { analysis: JobAnalysis; lang:
 
   return (
     <section className="xray-results" aria-labelledby="xray-analysis-heading">
-      <div className="min-w-0">
-        <h2 id="xray-analysis-heading" className="break-words font-display text-[24px] font-bold leading-tight desktop:text-[32px]">
-          {title ?? copy.result}
-        </h2>
-        {company && <p className="mt-1 break-words text-sm text-text-secondary">{company}</p>}
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 id="xray-analysis-heading" className="break-words font-display text-[24px] font-bold leading-tight desktop:text-[32px]">
+            {title ?? copy.result}
+          </h2>
+          {company && <p className="mt-1 break-words text-sm text-text-secondary">{company}</p>}
+        </div>
+        {sourceUrl && (
+          <a className="text-sm font-medium text-action underline underline-offset-2" href={sourceUrl} target="_blank" rel="noreferrer">
+            {copy.original}
+          </a>
+        )}
       </div>
       <dl className="grid gap-3 tablet:grid-cols-2">
         {terms.map((field) => {
@@ -41,6 +49,7 @@ export function JobXRayResult({ analysis, lang }: { analysis: JobAnalysis; lang:
           )
         })}
       </dl>
+      <JobOfferConfirmation evidence={analysis.salary.evidence} lang={lang} />
       {gaps.length > 0 && (
         <section className="rounded-card bg-contract-uop p-4" aria-labelledby="xray-gaps-heading">
           <h3 id="xray-gaps-heading">{copy.gaps}</h3>

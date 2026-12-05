@@ -19,6 +19,7 @@ const errorCodes = [
   "JOB_INPUT_INVALID",
   "JOB_INPUT_TOO_LONG",
   "JOB_INPUT_UNSUPPORTED",
+  "JOB_SOURCE_UNREADABLE",
   "AI_UNAVAILABLE",
   "AI_TIMEOUT",
   "AI_RATE_LIMITED",
@@ -26,7 +27,7 @@ const errorCodes = [
 ] as const
 
 export type JobAnalysisError = typeof errorCodes[number]
-export type JobAnalysisResponse = { analysis: JobAnalysis } | { error: JobAnalysisError }
+export type JobAnalysisResponse = { analysis: JobAnalysis; sourceUrl?: string } | { error: JobAnalysisError }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
