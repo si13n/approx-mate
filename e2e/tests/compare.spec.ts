@@ -63,3 +63,13 @@ test('carries a calculator offer into Compare on mobile without exposing the amo
   await expect(results.getByText(/^[\d,.]+ PLN$/)).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
+
+test('uses the same desktop content width as Job X-Ray', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/compare')
+  const summary = await page.getByRole('region', { name: 'Annual take-home', exact: true }).boundingBox()
+  await page.goto('/job-xray')
+  const source = await page.locator('form').boundingBox()
+  expect(summary?.x).toBe(source?.x)
+  expect(summary?.width).toBe(source?.width)
+})

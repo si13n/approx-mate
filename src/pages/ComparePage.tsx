@@ -1,3 +1,4 @@
+import compareIcon from "../assets/job-xray/compare.svg"
 import { useEffect, useState } from "react"
 import { AppShell } from "../components/AppShell"
 import { Footer } from "../components/Footer"
@@ -39,13 +40,13 @@ export function ComparePage({ initialOffer, jobOffer }: {
   useEffect(() => saveCompareDrafts(offers), [offers])
   const updateOffer = (slot: CompareSlot, offer: OfferDraft) => setOffers((previous) => ({ ...previous, [slot]: offer }))
   const [taxProfileOpen, setTaxProfileOpen] = useState(false)
-  const { profile, updateProfile, isLoaded } = useTaxProfile()
+  const { profile, updateProfile } = useTaxProfile()
   const { rates, effectiveDate } = useExchangeRates()
   const t = translations[lang]
   const c = compareTranslations[lang]
-  const estimate = (offer: OfferDraft) => isLoaded
-    ? estimateComparisonOffer({ ...offer, amount: Number(offer.amount), unbilledDays: Number(offer.unbilledDays) }, profile, rates)
-    : null
+  const estimate = (offer: OfferDraft) => estimateComparisonOffer(
+    { ...offer, amount: Number(offer.amount), unbilledDays: Number(offer.unbilledDays) }, profile, rates,
+  )
   const estimateA = estimate(offerA)
   const estimateB = estimate(offerB)
   const delta = estimateA && estimateB
@@ -66,11 +67,16 @@ export function ComparePage({ initialOffer, jobOffer }: {
           }}
         />
         <AppShell>
-          <main className="mx-auto grid w-full max-w-[1040px] gap-6">
+          <main className="grid w-full min-w-0 gap-6 desktop:px-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h1 className="font-display text-3xl font-bold tracking-tight text-text-primary desktop:text-4xl">{c.title}</h1>
-                <p className="mt-2 text-sm text-text-secondary">{c.intro}</p>
+              <div className="flex items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-contract-b2b">
+                  <img src={compareIcon} width="24" height="24" alt="" />
+                </span>
+                <div>
+                  <h1 className="font-display text-3xl font-bold tracking-tight text-text-primary desktop:text-4xl">{c.title}</h1>
+                  <p className="mt-2 text-sm text-text-secondary">{c.intro}</p>
+                </div>
               </div>
               <Button variant="ghost" onClick={() => {
                 setTaxProfileOpen(true)
@@ -83,14 +89,14 @@ export function ComparePage({ initialOffer, jobOffer }: {
               <p>{t.taxRulesYear(CURRENT_TAX_YEAR)} · {effectiveDate ? `${t.nbpRates} · ${formatRateDate(effectiveDate, locales[lang])}` : t.fallbackRates}</p>
               <p>{c.assumptions}</p>
             </div>
-            <section aria-labelledby="comparison-summary" className="grid gap-3 rounded-2xl border border-border-subtle bg-white p-4 tablet:p-5">
+            <section aria-labelledby="comparison-summary" className="grid gap-3 rounded-panel border border-border-subtle bg-surface p-4 shadow-panel tablet:p-6">
               <h2 id="comparison-summary" className="text-sm font-semibold text-text-primary">{c.annualTakeHome}</h2>
-              <dl className="grid grid-cols-2 gap-2">
+              <dl className="grid grid-cols-2 gap-3">
                 {[
                   { title: c.offerA, contract: offerA.contract, result: estimateA },
                   { title: c.offerB, contract: offerB.contract, result: estimateB },
                 ].map(({ title, contract, result }) => (
-                  <div key={title} className={`min-w-0 rounded-xl p-3 ${contract === "B2B" ? "bg-contract-b2b" : "bg-contract-uop"}`}>
+                  <div key={title} className={`min-w-0 rounded-card p-3 tablet:p-4 ${contract === "B2B" ? "bg-contract-b2b" : "bg-contract-uop"}`}>
                     <dt className="text-xs text-text-secondary">{title} · {contract}</dt>
                     <dd className="mt-1 break-words font-display text-base font-bold tabular-nums text-text-primary tablet:text-2xl">
                       {result ? fmt(result.annualNet, "PLN", 2) : "—"}
@@ -98,13 +104,13 @@ export function ComparePage({ initialOffer, jobOffer }: {
                   </div>
                 ))}
               </dl>
-              <section aria-labelledby="annual-difference" aria-live="polite">
+              <section aria-labelledby="annual-difference" aria-live="polite" className="rounded-card border border-border bg-surface-subtle px-4 py-3">
                 <h3 id="annual-difference" className="text-sm font-medium text-text-primary">{c.difference}</h3>
                 {delta === null ? (
                   <p className="mt-1 text-sm text-text-secondary">{c.missing}</p>
                 ) : (
                   <>
-                    <p className="mt-1 break-words font-display text-xl font-bold tabular-nums text-text-primary">
+                    <p className="mt-1 break-words font-display text-xl font-bold tabular-nums text-action">
                       {fmt(Math.abs(delta), "PLN", 2)}
                     </p>
                     <p className="text-sm text-text-secondary">

@@ -12,13 +12,13 @@ export function MarketingPageShell({
   children,
 }: {
   activePage: MarketingPage
-  children: ReactNode
+  children: (lang: Lang) => ReactNode
 }) {
   const [lang, setLang] = useState<Lang>("en")
   const t = translations[lang]
 
   return (
-    <div className="static-page">
+    <div className="static-page" lang={lang === "ua" ? "uk" : lang}>
       <Header
         lang={lang}
         t={t}
@@ -31,7 +31,7 @@ export function MarketingPageShell({
           trackLanguageChanged(nextLang)
         }}
       />
-      {children}
+      {children(lang)}
       <Footer t={t} />
     </div>
   )

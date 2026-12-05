@@ -20,6 +20,8 @@ interface OfferResultCardProps {
   rates: Record<string, number>
   hoursPerMonth: number
   t: Translation
+  calculationOpen: boolean
+  onToggleCalculation: () => void
   compareLabel: string
   onCompare?: () => void
 }
@@ -37,6 +39,8 @@ export function OfferResultCard({
   rates,
   hoursPerMonth,
   t,
+  calculationOpen,
+  onToggleCalculation,
   compareLabel,
   onCompare,
 }: OfferResultCardProps) {
@@ -73,7 +77,7 @@ export function OfferResultCard({
         </p>
       </div>
       <p className="text-xs leading-4 text-text-secondary">{assumptions.join(" · ")}</p>
-      <MoneyBreakdown calculation={calculation} contract={contract} t={t}>
+      <MoneyBreakdown calculation={calculation} contract={contract} t={t} expanded={calculationOpen} onToggle={onToggleCalculation}>
         <div className="mt-3 space-y-2 border-t border-border pt-3 text-text-secondary">
           {period !== "month" && (
             <p>

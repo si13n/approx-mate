@@ -32,8 +32,8 @@ export function CompareOfferCard({ title, offer, estimate, onChange, t, c }: Com
   const update = (change: Partial<OfferDraft>) => onChange({ ...offer, ...change })
 
   return (
-    <fieldset className="min-w-0 rounded-2xl border border-border-subtle bg-white p-4 tablet:p-5">
-      <legend className="px-1 font-display text-base font-semibold text-text-primary">{title}</legend>
+    <fieldset className="min-w-0 rounded-panel border border-border-subtle bg-surface p-4 shadow-panel tablet:p-6">
+      <legend className={`rounded-full px-3 py-1 font-display text-sm font-semibold text-text-primary ${isB2B ? "bg-contract-b2b" : "bg-contract-uop"}`}>{title}</legend>
       <div className="grid gap-3">
         <label className={label}>
           {c.contract}
