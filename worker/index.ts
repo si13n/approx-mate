@@ -1,3 +1,4 @@
+import { getJobAnalysisResponse, type JobAnalysisEnv } from "./jobAnalysis"
 import { getExchangeRatesResponse } from "./exchangeRates"
 
 type WorkerCacheStorage = CacheStorage & { readonly default: Cache }
@@ -20,6 +21,10 @@ export default {
       )
     }
 
+    if (url.pathname === "/api/job-analysis") {
+      return getJobAnalysisResponse(request, env)
+    }
+
     return env.ASSETS.fetch(request)
   },
-} satisfies ExportedHandler<Env>
+} satisfies ExportedHandler<Env & JobAnalysisEnv>

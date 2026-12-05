@@ -64,9 +64,7 @@ export interface Translation {
   commuterUop: string
   jobXRayHeadline: string
   jobXRayHeadlineShort: string
-  vacancyPlaceholder: string
   analyzeOffer: string
-  analyzeOfferShort: string
   salaryPeriodLabel: string
   paidDaysPerMonth: string
   paidDaysBasis: (days: number) => string
@@ -148,9 +146,7 @@ const en: Translation = {
   commuterUop: "Commuter UoP",
   jobXRayHeadline: "See the whole offer at a glance.",
   jobXRayHeadlineShort: "See the whole offer.",
-  vacancyPlaceholder: "Paste a link or job text",
   analyzeOffer: "Analyze offer",
-  analyzeOfferShort: "Analyze",
   salaryPeriodLabel: "Salary period",
   paidDaysPerMonth: "Paid days per month",
   paidDaysBasis: (days) => `${days} paid days / month`,
@@ -233,9 +229,7 @@ const pl: Translation = {
   commuterUop: "UoP z dojazdem",
   jobXRayHeadline: "Zobacz całą ofertę na pierwszy rzut oka.",
   jobXRayHeadlineShort: "Zobacz całą ofertę.",
-  vacancyPlaceholder: "Wklej link lub treść oferty",
   analyzeOffer: "Analizuj ofertę",
-  analyzeOfferShort: "Analizuj",
   salaryPeriodLabel: "Okres wynagrodzenia",
   paidDaysPerMonth: "Płatne dni w miesiącu",
   paidDaysBasis: (days) => `${days} płatnych dni / mies.`,
@@ -318,9 +312,7 @@ const ua: Translation = {
   commuterUop: "UoP з витратами на проїзд",
   jobXRayHeadline: "Побачте всю пропозицію одним поглядом.",
   jobXRayHeadlineShort: "Побачте всю пропозицію.",
-  vacancyPlaceholder: "Вставте посилання або текст вакансії",
   analyzeOffer: "Аналізувати пропозицію",
-  analyzeOfferShort: "Аналіз",
   salaryPeriodLabel: "Період оплати",
   paidDaysPerMonth: "Оплачувані дні на місяць",
   paidDaysBasis: (days) => `${days} оплач. дн. / міс.`,

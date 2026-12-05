@@ -7,13 +7,8 @@
 .xray-results h3 { font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.6px; }
 .xray-identity { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .xray-identity h2 { font-size: 22px; font-weight: 800; line-height: 28px; letter-spacing: -0.8px; }
-.xray-static-action:disabled { opacity: 1; cursor: default; }
-.xray-static-action:disabled:hover { background: transparent; }
-.xray-original { order: -1; padding: 0; min-height: 18px; border-radius: 0; font-size: 13px; font-weight: 500; line-height: 18px; color: var(--color-accent-purple); text-decoration: underline; text-underline-offset: 2px; }
-.xray-desktop-copy { display: none; }
-.xray-source { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 43px; }
+.xray-source { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 22px; }
 .xray-source > span { font-size: 15px; font-weight: 500; line-height: 22px; color: var(--color-accent-blue-bright); }
-.xray-source small { font-size: 12px; line-height: 18px; color: var(--color-text-muted); }
 .xray-decision { display: flex; flex-direction: column; gap: 16px; }
 .xray-snapshot { display: grid; grid-template-columns: 41% minmax(0, 1fr); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); overflow: hidden; background: var(--color-surface); }
 .xray-score, .xray-compensation { display: flex; min-width: 0; min-height: 168px; flex-direction: column; align-items: flex-start; gap: 10px; padding: 20px 16px; }
@@ -52,7 +47,6 @@
 .xray-questions-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .xray-questions ol { display: flex; flex-direction: column; gap: 12px; padding-left: 20px; list-style: decimal; color: var(--color-text-secondary); font-size: 13px; line-height: 20px; }
 .xray-questions li { padding-left: 3px; }
-.xray-copy { padding: 0; min-height: 18px; font-size: 13px; font-weight: 500; line-height: 18px; color: var(--color-accent-purple); }
 
 @media (min-width: 48rem) and (max-width: 74.999rem) {
   .xray-decision { display: grid; grid-template-columns: 1fr 1fr; }
@@ -65,9 +59,6 @@
   .xray-results { margin-top: 24px; gap: 10px; }
   .xray-identity { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 24px; }
   .xray-identity h2 { font-size: 32px; font-weight: 700; line-height: 45px; letter-spacing: 0; }
-  .xray-original { order: 0; font-size: 14px; line-height: 20px; text-decoration: none; }
-  .xray-desktop-copy { display: inline; }
-  .xray-mobile-copy { display: none; }
   .xray-source { grid-column: 1 / -1; min-height: 22px; }
   .xray-decision { display: grid; grid-template-columns: 52% minmax(0, 1fr); gap: 0; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); background: var(--color-surface); }
   .xray-snapshot { grid-template-columns: 44.45% minmax(0, 1fr); border: 0; background: transparent; }
@@ -94,8 +85,6 @@
   .xray-questions-actions { flex-direction: row; align-items: center; gap: 8px; }
   .xray-questions ol { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0; list-style: none; }
   .xray-questions li { padding: 8px 12px; border: 1px solid var(--color-border-subtle); border-radius: 16px; font-weight: 500; line-height: 18px; }
-  .xray-copy { min-height: 38px; padding: 8px 14px; border: 1px solid var(--color-border-subtle); border-radius: 16px; background: var(--xray-purple-tint); color: var(--color-text-primary); font-size: 14px; line-height: 20px; }
-  .xray-copy:disabled:hover { background: var(--xray-purple-tint); }
 }
 
 @media (max-width: 23rem) {
