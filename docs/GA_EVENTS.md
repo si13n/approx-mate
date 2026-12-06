@@ -18,6 +18,9 @@ Events are sent through `src/lib/analytics.ts`.
 | `uop_kup_changed` | UoP KUP changes | `kup_type` |
 | `uop_ppk_changed` | UoP PPK setting changes | `enabled` |
 | `tax_profile_reset` | Tax profile is reset | none |
+| `job_xray_analysis_completed` | The Job X-Ray API returns a valid analysis | none |
+| `job_xray_card_preview_opened` | The share card dialog is opened | none |
+| `job_xray_card_download_requested` | The PNG download link is activated | none |
 
 Privacy rules:
 
@@ -25,3 +28,4 @@ Privacy rules:
 - Calculated salary values are not sent.
 - Quick-scenario events contain only the fixed preset label, such as `$5k net`.
 - Vacancy text and URLs are not sent by this analytics module.
+- Offer scores and share card contents are not sent.
