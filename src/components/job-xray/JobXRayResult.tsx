@@ -1,14 +1,18 @@
+import { useState } from "react"
 import { jobXRayCopy } from "../../i18n/jobXRay"
 import type { JobAnalysis } from "../../lib/jobAnalysis"
+import type { ConfirmedJobOffer } from "../../lib/jobOfferHandoff"
 import type { Lang } from "../../types"
 import { JobResultDetails, JobResultOverview } from "./JobResultDetails"
 import { JobOfferConfirmation } from "./JobOfferConfirmation"
 import { JobShareCard } from "./JobShareCard"
 import { JobCvMatch } from "./JobCvMatch"
+import { JobRecruiterReply } from "./JobRecruiterReply"
 
 const terms = ["salary", "contract", "workMode", "location"] as const
 
 export function JobXRayResult({ analysis, sourceUrl, lang }: { analysis: JobAnalysis; sourceUrl?: string; lang: Lang }) {
+  const [replyOffer, setReplyOffer] = useState<ConfirmedJobOffer>()
   const copy = jobXRayCopy[lang]
   const title = analysis.title.status === "present" ? analysis.title.evidence[0] : undefined
   const company = analysis.company.status === "present" ? analysis.company.evidence[0] : undefined
@@ -59,7 +63,8 @@ export function JobXRayResult({ analysis, sourceUrl, lang }: { analysis: JobAnal
           )
         })}
       </dl>
-      <JobOfferConfirmation evidence={analysis.salary.evidence} lang={lang} />
+      <JobOfferConfirmation evidence={analysis.salary.evidence} lang={lang} replyOffer={replyOffer} onConfirm={setReplyOffer} />
+      <JobRecruiterReply analysis={analysis} offer={replyOffer} lang={lang} />
       {analysis.details && <JobResultDetails analysis={analysis} details={analysis.details} lang={lang} />}
       {gaps.length > 0 && (
         <section className="rounded-card bg-contract-uop p-4" aria-labelledby="xray-gaps-heading">

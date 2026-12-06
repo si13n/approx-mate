@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { jobXRayCopy } from "../../i18n/jobXRay"
 import { compareTranslations } from "../../i18n/compare"
+import { recruiterReplyCopy } from "../../i18n/recruiterReply"
 import { translations } from "../../i18n/translations"
 import {
   jobOfferContracts,
@@ -9,6 +10,7 @@ import {
   openConfirmedJobOffer,
   readConfirmedJobOffer,
   type CompareSlot,
+  type ConfirmedJobOffer,
 } from "../../lib/jobOfferHandoff"
 import { quotedSalaryAmounts } from "../../lib/jobSalaryAmounts"
 import { DEFAULT_PAID_DAYS_PER_MONTH, HOURS_PER_MONTH } from "../../lib/salaryPeriod"
@@ -18,7 +20,12 @@ import { Button } from "../ui/Button"
 const field = "min-h-11 w-full min-w-0 rounded-control border border-border-subtle bg-surface px-3 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-primary"
 const label = "grid min-w-0 gap-1.5 text-sm font-medium"
 
-export function JobOfferConfirmation({ evidence, lang }: { evidence: string[]; lang: Lang }) {
+export function JobOfferConfirmation({ evidence, lang, replyOffer, onConfirm }: {
+  evidence: string[]
+  lang: Lang
+  replyOffer?: ConfirmedJobOffer
+  onConfirm: (offer: ConfirmedJobOffer | undefined) => void
+}) {
   const [amount, setAmount] = useState("")
   const [currency, setCurrency] = useState("")
   const [period, setPeriod] = useState("")
@@ -28,6 +35,7 @@ export function JobOfferConfirmation({ evidence, lang }: { evidence: string[]; l
   const [handoffFailed, setHandoffFailed] = useState(false)
   const t = translations[lang]
   const copy = jobXRayCopy[lang].offer
+  const replyCopy = recruiterReplyCopy[lang]
   const compare = compareTranslations[lang]
   const amounts = quotedSalaryAmounts(evidence)
   const upfrontKind = contract === "B2B" ? "invoice" : "gross"
@@ -54,13 +62,16 @@ export function JobOfferConfirmation({ evidence, lang }: { evidence: string[]; l
   return (
     <details className="min-w-0 rounded-card border border-border-subtle bg-surface p-4 desktop:p-5">
       <summary className="cursor-pointer text-sm font-semibold text-action focus-visible:outline-2 focus-visible:outline-primary">{copy.heading}</summary>
-      <form onSubmit={useOffer} className="mt-4 grid gap-4">
+      <form onSubmit={useOffer} onChange={() => onConfirm(undefined)} className="mt-4 grid gap-4">
         <p className="text-sm text-text-secondary">{copy.instructions}</p>
         {amounts.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-text-secondary">{copy.quotedAmounts}</span>
             {amounts.map((value) => (
-              <Button key={value} variant="secondary" size="sm" aria-pressed={amount !== "" && Number(amount) === value} onClick={() => setAmount(String(value))}>
+              <Button key={value} variant="secondary" size="sm" aria-pressed={amount !== "" && Number(amount) === value} onClick={() => {
+                setAmount(String(value))
+                onConfirm(undefined)
+              }}>
                 {value.toLocaleString(t.locale, { maximumFractionDigits: 2 })}
               </Button>
             ))}
@@ -118,7 +129,11 @@ export function JobOfferConfirmation({ evidence, lang }: { evidence: string[]; l
               {copy.compare(slot)}
             </Button>
           ))}
+          <Button variant="secondary" disabled={!offer} onClick={(event) => {
+            if (offer && event.currentTarget.form?.reportValidity()) onConfirm(offer)
+          }}>{replyCopy.useOffer}</Button>
         </div>
+        {replyOffer && <p className="text-xs text-text-secondary" role="status">{replyCopy.offerReady}</p>}
         <p className="text-xs text-text-secondary">{amountKind === "net" ? copy.netOnly : copy.compareNote}</p>
         {handoffFailed && <p className="text-sm text-danger" role="alert">{copy.handoffFailed}</p>}
       </form>

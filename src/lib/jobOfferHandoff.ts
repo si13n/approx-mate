@@ -5,7 +5,8 @@ import { isRecord } from "./jobAnalysis"
 export const jobOfferCurrencies = ["PLN", "EUR", "USD"] as const satisfies readonly Currency[]
 export const jobOfferPeriods = ["month", "year", "day", "hour"] as const satisfies readonly SalaryInputPeriod[]
 export const jobOfferContracts = ["B2B", "UoP"] as const satisfies readonly OfferContract[]
-export type JobAmountKind = "gross" | "invoice" | "net"
+export const jobAmountKinds = ["gross", "invoice", "net"] as const
+export type JobAmountKind = typeof jobAmountKinds[number]
 export type CompareSlot = "A" | "B"
 
 export interface ConfirmedJobOffer extends OfferCompensation {
@@ -15,24 +16,36 @@ export interface ConfirmedJobOffer extends OfferCompensation {
 
 const storageKey = "approxmate.jobOfferHandoff"
 
-export function readOfferCompensation(value: unknown): OfferCompensation | undefined {
+export function readCompensationAmount(value: unknown): Pick<OfferCompensation, "amount" | "currency" | "period"> | undefined {
   if (!isRecord(value)) return
-  const { amount, currency, period, contract, paidDaysPerMonth } = value
+  const { amount, currency, period } = value
   if (
     typeof amount === "number" && Number.isFinite(amount) && amount > 0
     && (currency === "PLN" || currency === "EUR" || currency === "USD")
     && (period === "month" || period === "year" || period === "day" || period === "hour")
-    && (contract === "B2B" || contract === "UoP")
+  ) return { amount, currency, period }
+}
+
+export function readOfferCompensation(value: unknown): OfferCompensation | undefined {
+  const compensation = readCompensationAmount(value)
+  if (!compensation || !isRecord(value)) return
+  const { contract, paidDaysPerMonth } = value
+  if (
+    (contract === "B2B" || contract === "UoP")
     && typeof paidDaysPerMonth === "number" && Number.isInteger(paidDaysPerMonth)
     && paidDaysPerMonth >= 1 && paidDaysPerMonth <= 31
-  ) return { amount, currency, period, contract, paidDaysPerMonth }
+  ) return { ...compensation, contract, paidDaysPerMonth }
+}
+
+export function isJobAmountKind(value: unknown): value is JobAmountKind {
+  return jobAmountKinds.some((kind) => kind === value)
 }
 
 export function readConfirmedJobOffer(value: unknown): ConfirmedJobOffer | undefined {
   const compensation = readOfferCompensation(value)
   if (!compensation || !isRecord(value)) return
   const { amountKind, lang } = value
-  if (amountKind !== "net" && amountKind !== "invoice" && amountKind !== "gross") return
+  if (!isJobAmountKind(amountKind)) return
   if (amountKind !== "net" && amountKind !== (compensation.contract === "B2B" ? "invoice" : "gross")) return
   if (lang !== "en" && lang !== "pl" && lang !== "ua") return
   return { ...compensation, amountKind, lang }

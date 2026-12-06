@@ -6,6 +6,16 @@ const suffixedRange = new RegExp(`(?<![\\w.,])${range}\\s*${currency}`, "giu")
 const prefixedAmount = new RegExp(`${currency}\\s*(${amount})(?![\\d.,])`, "giu")
 const suffixedAmount = new RegExp(`(?<![\\w.,])(${amount})\\s*${currency}`, "giu")
 
+function salaryRanges(quote: string) {
+  return [...quote.matchAll(prefixedRange), ...quote.matchAll(suffixedRange)]
+}
+
+export function quotedSalaryRange(evidence: string[]): string | undefined {
+  if (evidence.length !== 1) return
+  const [range, alternative] = salaryRanges(evidence[0])
+  if (range && !alternative) return range[0].replace(/\s+/g, " ")
+}
+
 function parseAmount(raw: string, inheritThousands = false): number {
   const thousands = inheritThousands || /k$/i.test(raw)
   const compact = raw.replace(/\s/g, "").replace(/k$/i, "")
@@ -17,7 +27,7 @@ function parseAmount(raw: string, inheritThousands = false): number {
 export function quotedSalaryAmounts(evidence: string[]): number[] {
   const options = new Set<number>()
   for (const quote of evidence) {
-    const ranges = [...quote.matchAll(prefixedRange), ...quote.matchAll(suffixedRange)]
+    const ranges = salaryRanges(quote)
     if (ranges.length > 0) {
       for (const [, lower, upper] of ranges) {
         const shortLower = /^\d{1,2}(?:[.,]\d{1,2})?$/.test(lower)
