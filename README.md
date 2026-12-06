@@ -20,6 +20,8 @@ The `/job-xray` screen analyzes pasted descriptions and public HTTPS vacancy lin
 
 Job X-Ray extracts requirements, duties, benefits and material conditions with source quotes. Offer Score uses a fixed five-category rubric for clarity, coverage and consistency. You can expand the score to inspect each category.
 
+**Check my fit** compares a pasted CV with extracted required and preferred qualifications. The Worker uses the same model configuration and rate limit as Job X-Ray. It sends only the CV text and requirement excerpts to OpenAI and verifies returned CV quotes before displaying them. CV inputs and matches stay out of ApproxMate storage and analytics. See [CV Match #19](https://github.com/si13n/approx-mate/issues/19).
+
 Use **Confirm compensation** to choose a quoted amount or enter one manually, then confirm currency, period, contract and amount type. Calculator accepts gross, invoice excluding VAT, or take-home amounts. Compare accepts gross or invoice amounts and keeps the other slot in the current browser tab. See [Job X-Ray #29](https://github.com/si13n/approx-mate/issues/29) for the roadmap.
 
 ### Job X-Ray configuration

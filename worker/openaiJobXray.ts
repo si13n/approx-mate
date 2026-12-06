@@ -1,6 +1,5 @@
 import {
   isJobAnalysis,
-  isRecord,
   jobAnalysisFields,
   jobFactStatuses,
   jobDetailFields,
@@ -13,9 +12,8 @@ import {
   type JobFact,
   type JobDetails,
 } from "../src/lib/jobAnalysis"
+import { jobToolsDefaultModel, jobToolsProviderTimeout, readStructuredOutput } from "./openaiResponses"
 
-const defaultModel = "gpt-5.4-mini-2026-03-17"
-const providerTimeout = 15_000
 const excerptLimit = 360
 
 const fieldSchema = {
@@ -159,26 +157,13 @@ function groundEvidence(analysis: JobAnalysis, vacancy: string): JobAnalysis {
   }
 }
 
-function readAnalysis(response: unknown): JobAnalysis | undefined {
-  if (!isRecord(response) || response.status !== "completed" || !Array.isArray(response.output)) return
-
-  for (const item of response.output) {
-    if (!isRecord(item) || item.type !== "message" || !Array.isArray(item.content)) continue
-    for (const content of item.content) {
-      if (!isRecord(content) || content.type !== "output_text" || typeof content.text !== "string") continue
-      const parsed: unknown = JSON.parse(content.text)
-      if (isJobAnalysis(parsed)) return parsed
-    }
-  }
-}
-
 export async function extractJobAnalysis(
   vacancy: string,
   apiKey: string,
-  model = defaultModel,
+  model = jobToolsDefaultModel,
   fetcher: typeof fetch = fetch,
 ): Promise<JobAnalysisResponse> {
-  const signal = AbortSignal.timeout(providerTimeout)
+  const signal = AbortSignal.timeout(jobToolsProviderTimeout)
   const requestBody = {
     model,
     store: false,
@@ -212,7 +197,7 @@ export async function extractJobAnalysis(
     }
 
     try {
-      const parsed = readAnalysis(await response.json())
+      const parsed = readStructuredOutput(await response.json(), isJobAnalysis)
       if (parsed) {
         const analysis = groundEvidence(parsed, vacancy)
         if (fullResult) {
