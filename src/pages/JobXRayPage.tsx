@@ -10,6 +10,7 @@ import { Button } from "../components/ui/Button"
 import { jobXRayCopy } from "../i18n/jobXRay"
 import { translations } from "../i18n/translations"
 import { useLanguage } from "../lib/useLanguage"
+import { trackJobXRayEvent } from "../lib/analytics"
 import { jobSourceErrors, MAX_JOB_TEXT_LENGTH, type JobAnalysis, type JobAnalysisError } from "../lib/jobAnalysis"
 import { requestJobAnalysis } from "../lib/jobAnalysisClient"
 import "./JobXRayPage.css"
@@ -42,13 +43,14 @@ export function JobXRayPage() {
       setView("analysis" in result
         ? { type: "result", analysis: result.analysis, sourceUrl: result.sourceUrl }
         : { type: "error", error: result.error, sourceUrl: result.sourceUrl })
+      if ("analysis" in result) trackJobXRayEvent("job_xray_analysis_completed")
     } finally {
       inFlight.current = false
     }
   }
 
   return (
-    <div className="xray-page flex min-h-screen flex-col bg-page pb-[25px] text-content desktop:pb-[46px]" lang={lang === "ua" ? "uk" : lang}>
+    <div data-dialog-background className="xray-page flex min-h-screen flex-col bg-page pb-[25px] text-content desktop:pb-[46px]" lang={lang === "ua" ? "uk" : lang}>
       <Header
         lang={lang}
         t={t}

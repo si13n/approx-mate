@@ -29,6 +29,12 @@ export function trackRecruiterMessageCopy(): void {
   gtag("event", "recruiter_message_copy")
 }
 
+export function trackJobXRayEvent(event:
+  "job_xray_analysis_completed" | "job_xray_card_preview_opened" | "job_xray_card_download_requested",
+): void {
+  gtag("event", event)
+}
+
 export function trackQuickScenarioClick(scenario: string): void {
   gtag("event", "quick_scenario_click", { scenario })
 }

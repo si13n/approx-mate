@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '../fixtures/app.fixture'
 import { richJobFixture } from '../../worker/jobAnalysisFixtures'
 
@@ -18,6 +19,7 @@ test('opens with an empty result and shows the sample only on demand', async ({ 
   await page.getByRole('button', { name: 'View sample analysis' }).click()
   await expect(page.getByText('Example result', { exact: true })).toBeVisible()
   await expect(example).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Create share card' })).toHaveCount(0)
   await expect(jobXRayPage.vacancyInput).toBeEmpty()
   await page.getByRole('button', { name: 'Hide sample analysis' }).click()
   await expect(example).toHaveCount(0)
@@ -179,3 +181,60 @@ test('shows a grounded expanded result and its score breakdown on mobile', async
   await expect(page.getByText('Confirm compensation')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
+
+test('previews and downloads a private PNG on mobile with parameter-free events', async ({ page, jobXRayPage }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const sourceUrl = 'https://www.pracuj.pl/praca/qa-engineer,oferta,123'
+  await page.route('https://www.googletagmanager.com/**', (route) => route.abort())
+  await page.route('**/api/job-analysis', (route) => route.fulfill({ json: { analysis: richJobFixture.expected, sourceUrl } }))
+  await jobXRayPage.goto()
+  await jobXRayPage.submitVacancy(sourceUrl)
+  await expect(page.getByRole('link', { name: 'View original offer' })).toHaveAttribute('href', sourceUrl)
+
+  const trigger = page.getByRole('button', { name: 'Create share card' })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'Job X-Ray share card' })
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused()
+  const preview = dialog.getByRole('img')
+  await expect(preview).toHaveAccessibleName(
+    'ApproxMate Job X-Ray. Offer Score 100 / 100. Very clear. Measures how clear, complete and consistent the vacancy is. Work mode — Stated. Contract — Stated. Hiring process — Stated. approxmate.me/job-xray',
+  )
+  await expect(preview).toHaveJSProperty('naturalWidth', 1080)
+  const link = dialog.getByRole('link', { name: 'Download PNG' })
+  await expect(link).toHaveAttribute('href', await preview.getAttribute('src') ?? '')
+  const [download] = await Promise.all([page.waitForEvent('download'), link.click()])
+  expect(download.suggestedFilename()).toBe('approxmate-job-xray.png')
+  const png = await readFile(await download.path())
+  expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1080])
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect(page).toHaveURL(/\/job-xray$/)
+  const events = await page.evaluate(() => (window.dataLayer ?? [])
+    .map((event) => Array.from(event as ArrayLike<unknown>))
+    .filter(([type, name]) => type === 'event' && typeof name === 'string' && name.startsWith('job_xray_')))
+  expect(events).toEqual([
+    ['event', 'job_xray_analysis_completed'],
+    ['event', 'job_xray_card_preview_opened'],
+    ['event', 'job_xray_card_download_requested'],
+  ])
+})
+
+for (const { lang, analyze, trigger, title, download, score } of [
+  { lang: 'pl', analyze: 'Analizuj ofertę', trigger: 'Utwórz grafikę do udostępnienia', title: 'Grafika z wynikiem Job X-Ray', download: 'Pobierz PNG', score: 'Ocena oferty' },
+  { lang: 'ua', analyze: 'Аналізувати пропозицію', trigger: 'Створити картку для поширення', title: 'Картка з результатом Job X-Ray', download: 'Завантажити PNG', score: 'Оцінка пропозиції' },
+]) {
+  test(`localizes the Job X-Ray image and download controls in ${lang}`, async ({ page, jobXRayPage }) => {
+    await page.addInitScript((language) => localStorage.setItem('approxmate.language', language), lang)
+    await page.route('**/api/job-analysis', (route) => route.fulfill({ json: { analysis: richJobFixture.expected } }))
+    await jobXRayPage.goto()
+    await page.getByRole('textbox').fill(richJobFixture.vacancy)
+    await page.getByRole('button', { name: analyze }).click()
+    await page.getByRole('button', { name: trigger }).click()
+    const dialog = page.getByRole('dialog', { name: title })
+    await expect(dialog.getByRole('img')).toHaveAccessibleName(new RegExp(score))
+    await expect(dialog.getByRole('link', { name: download })).toBeVisible()
+  })
+}

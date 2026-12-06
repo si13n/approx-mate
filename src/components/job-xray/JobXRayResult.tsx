@@ -3,6 +3,7 @@ import type { JobAnalysis } from "../../lib/jobAnalysis"
 import type { Lang } from "../../types"
 import { JobResultDetails, JobResultOverview } from "./JobResultDetails"
 import { JobOfferConfirmation } from "./JobOfferConfirmation"
+import { JobShareCard } from "./JobShareCard"
 
 const terms = ["salary", "contract", "workMode", "location"] as const
 
@@ -27,7 +28,12 @@ export function JobXRayResult({ analysis, sourceUrl, lang }: { analysis: JobAnal
           </a>
         )}
       </div>
-      {analysis.details && <JobResultOverview analysis={analysis} lang={lang} />}
+      {analysis.details && (
+        <>
+          <JobResultOverview analysis={analysis} lang={lang} />
+          <JobShareCard analysis={analysis} details={analysis.details} lang={lang} />
+        </>
+      )}
       <dl className="grid gap-3 tablet:grid-cols-2">
         {terms.map((field) => {
           const { status, evidence } = analysis[field]
