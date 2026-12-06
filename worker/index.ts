@@ -1,5 +1,7 @@
-import { getJobAnalysisResponse, type JobAnalysisEnv } from "./jobAnalysis"
+import { getCvMatchResponse } from "./cvMatch"
+import { getJobAnalysisResponse } from "./jobAnalysis"
 import { getExchangeRatesResponse } from "./exchangeRates"
+import type { JobAnalysisEnv } from "./jobToolsHttp"
 
 type WorkerCacheStorage = CacheStorage & { readonly default: Cache }
 
@@ -23,6 +25,10 @@ export default {
 
     if (url.pathname === "/api/job-analysis") {
       return getJobAnalysisResponse(request, env)
+    }
+
+    if (url.pathname === "/api/cv-match") {
+      return getCvMatchResponse(request, env)
     }
 
     return env.ASSETS.fetch(request)

@@ -4,6 +4,7 @@ import type { Lang } from "../../types"
 import { JobResultDetails, JobResultOverview } from "./JobResultDetails"
 import { JobOfferConfirmation } from "./JobOfferConfirmation"
 import { JobShareCard } from "./JobShareCard"
+import { JobCvMatch } from "./JobCvMatch"
 
 const terms = ["salary", "contract", "workMode", "location"] as const
 
@@ -32,6 +33,7 @@ export function JobXRayResult({ analysis, sourceUrl, lang }: { analysis: JobAnal
         <>
           <JobResultOverview analysis={analysis} lang={lang} />
           <JobShareCard analysis={analysis} details={analysis.details} lang={lang} />
+          <JobCvMatch requirements={analysis.details} lang={lang} />
         </>
       )}
       <dl className="grid gap-3 tablet:grid-cols-2">
