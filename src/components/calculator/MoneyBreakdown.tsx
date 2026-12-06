@@ -84,7 +84,7 @@ export function MoneyBreakdown({
     <div className="flex min-w-0 flex-col gap-2.5">
       {breakdown.shortfall > 0 && (
         <p role="status" className="text-xs leading-4 text-danger">
-          {t.contributionShortfall} {fmt(breakdown.shortfall, "PLN", 2)}
+          {t.contributionShortfall} {fmt(breakdown.shortfall, "PLN", 2, t.locale)}
         </p>
       )}
       <details className="group text-xs leading-4" open={expanded}>
@@ -115,7 +115,7 @@ export function MoneyBreakdown({
               aria-label={`${t.whereMoneyGoes}: ${items
                 .map(
                   (item) =>
-                    `${item.label}: ${item.percentage.toFixed(1)}% (${fmt(item.amount, "PLN", 2)})`,
+                    `${item.label}: ${item.percentage.toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% (${fmt(item.amount, "PLN", 2, t.locale)})`,
                 )
                 .join(", ")}`}
             />
@@ -126,7 +126,7 @@ export function MoneyBreakdown({
                 <span className="min-w-0">
                   <span className="block">{item.label}</span>
                   <span className="block tabular-nums">
-                    {item.percentage.toFixed(1)}%
+                    {item.percentage.toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
                   </span>
                 </span>
               </div>
@@ -144,7 +144,7 @@ export function MoneyBreakdown({
             >
               <dt className="min-w-0 break-words text-content-secondary">{row.label}</dt>
               <dd className="min-w-0 break-words text-right tabular-nums">
-                {fmt(row.amount, "PLN", 2)}
+                {fmt(row.amount, "PLN", 2, t.locale)}
               </dd>
             </div>
           ))}

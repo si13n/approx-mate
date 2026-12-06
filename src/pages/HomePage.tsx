@@ -3,8 +3,9 @@ import { CURRENT_TAX_YEAR, DEFAULT_TAX_PROFILE } from "../config/tax"
 import { Footer } from "../components/Footer"
 import { Header } from "../components/Header"
 import { Button } from "../components/ui/Button"
+import { siteCopy } from "../i18n/site"
 import { translations } from "../i18n/translations"
-import { trackLanguageChanged } from "../lib/analytics"
+import { useLanguage } from "../lib/useLanguage"
 import {
   HOME_GROSS_MIN,
   isHomeGrossAmount,
@@ -12,16 +13,17 @@ import {
 } from "../lib/homeCalculatorScenario"
 import { MAX_MONTHLY_PLN_SLIDER_AMOUNT } from "../lib/salaryPeriod"
 import { calculateB2BFromGross } from "../lib/taxCalculations"
-import type { Lang } from "../types"
 import "./HomePage.css"
 
 const formatAmount = (amount: number) =>
   Math.round(amount).toLocaleString("pl-PL")
 
 function SalarySlider({
+  label,
   sliderValue,
   onSliderChange,
 }: {
+  label: string
   sliderValue: number
   onSliderChange: (value: number) => void
 }) {
@@ -44,7 +46,7 @@ function SalarySlider({
           max={MAX_MONTHLY_PLN_SLIDER_AMOUNT}
           step={100}
           value={sliderValue}
-          aria-label="Monthly gross salary in PLN"
+          aria-label={label}
           onChange={(event) => onSliderChange(event.currentTarget.valueAsNumber)}
           className="new-home-salary-slider"
         />
@@ -59,8 +61,9 @@ function SalarySlider({
 
 export function HomePage() {
   const [amountInput, setAmountInput] = useState(() => formatAmount(22_000))
-  const [lang, setLang] = useState<Lang>("en")
+  const [lang, changeLanguage] = useLanguage()
   const t = translations[lang]
+  const copy = siteCopy[lang].home
   const digits = amountInput.replace(/\s/g, "")
   const parsedAmount = /^\d+$/.test(digits) ? Number(digits) : NaN
   const amount = isHomeGrossAmount(parsedAmount) ? parsedAmount : null
@@ -78,17 +81,11 @@ export function HomePage() {
   return (
     <div className="home-page">
       <div className="home-editorial home-editorial--left" aria-hidden="true">
-        <span>Numbers</span>
-        <span>for a</span>
-        <span>brighter</span>
-        <span>tomorrow</span>
+        {copy.editorial[0].map((word, index) => <span key={index}>{word}</span>)}
         <span>·</span>
       </div>
       <div className="home-editorial home-editorial--right" aria-hidden="true">
-        <span>Better</span>
-        <span>jobs</span>
-        <span>brighter</span>
-        <span>futures</span>
+        {copy.editorial[1].map((word, index) => <span key={index}>{word}</span>)}
         <span>·</span>
       </div>
 
@@ -97,32 +94,13 @@ export function HomePage() {
           lang={lang}
           t={t}
           onHome={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          onLanguageChange={(nextLang) => {
-            setLang(nextLang)
-            trackLanguageChanged(nextLang)
-          }}
+          onLanguageChange={changeLanguage}
         />
 
         <main className="home-main">
           <section className="home-hero">
-            <h1 className="home-hero__title">
-              <span className="home-hero__title-desktop">
-                Know what the offer
-                <br />
-                is really worth.
-              </span>
-              <span className="home-hero__title-mobile">
-                Know what the
-                <br />
-                offer is really
-                <br />
-                worth.
-              </span>
-            </h1>
-            <p className="home-hero__subtitle">
-              Enter your offer and instantly see what you&apos;ll really take
-              home in Poland.
-            </p>
+            <h1 className="home-hero__title">{copy.headline}</h1>
+            <p className="home-hero__subtitle">{copy.intro}</p>
           </section>
 
           <form
@@ -134,7 +112,7 @@ export function HomePage() {
           >
             <section
               className="home-calculator-controls"
-              aria-label="Salary calculator preview"
+              aria-label={copy.preview}
             >
               <div className="home-amount">
                 <input
@@ -151,10 +129,11 @@ export function HomePage() {
                     if (amount !== null) setAmountInput(formatAmount(amount))
                   }}
                 />
-                <span className="home-amount__unit">PLN / month</span>
+                <span className="home-amount__unit">PLN / {t.salaryPeriod.month}</span>
               </div>
 
               <SalarySlider
+                label={copy.slider}
                 sliderValue={sliderValue}
                 onSliderChange={(value) => setAmountInput(formatAmount(value))}
               />
@@ -170,14 +149,14 @@ export function HomePage() {
 
             <section className="home-result" aria-live="polite">
               <div className="home-result__main">
-                <span className="home-result__lead">You keep</span>
+                <span className="home-result__lead">{copy.takeHome}</span>
                 <span className="home-result__value">
                   {netAfterCosts === null ? "—" : formatAmount(netAfterCosts)}
                 </span>
                 <span className="home-result__currency">PLN</span>
               </div>
               <p className="home-result__assumptions">
-                B2B · Ryczałt 12% · Poland · {CURRENT_TAX_YEAR}
+                B2B · {t.ryczaltTerm} 12% · {copy.country} · {CURRENT_TAX_YEAR}
               </p>
               <Button
                 type="submit"
@@ -190,7 +169,7 @@ export function HomePage() {
                   fontWeight: 500,
                 }}
               >
-                Calculate in detail →
+                {copy.action} <span aria-hidden="true">→</span>
               </Button>
             </section>
           </form>

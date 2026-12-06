@@ -27,12 +27,17 @@ export type JobDetails = {
 
 export type JobAnalysis = Record<JobAnalysisField, JobFact> & { details?: JobDetails }
 
+export const jobSourceErrors = [
+  "JOB_SOURCE_UNREADABLE", "JOB_SOURCE_RESTRICTED", "JOB_SOURCE_MISSING", "JOB_SOURCE_TEMPORARY",
+] as const
+export type JobSourceError = typeof jobSourceErrors[number]
+
 const errorCodes = [
   "METHOD_NOT_ALLOWED",
   "JOB_INPUT_INVALID",
   "JOB_INPUT_TOO_LONG",
   "JOB_INPUT_UNSUPPORTED",
-  "JOB_SOURCE_UNREADABLE",
+  ...jobSourceErrors,
   "AI_UNAVAILABLE",
   "AI_TIMEOUT",
   "AI_RATE_LIMITED",
@@ -40,7 +45,7 @@ const errorCodes = [
 ] as const
 
 export type JobAnalysisError = typeof errorCodes[number]
-export type JobAnalysisResponse = { analysis: JobAnalysis; sourceUrl?: string } | { error: JobAnalysisError }
+export type JobAnalysisResponse = { analysis: JobAnalysis; sourceUrl?: string } | { error: JobAnalysisError; sourceUrl?: string }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -92,5 +97,5 @@ export function normalizeJobText(text: string): string {
 }
 
 export function isJobLink(text: string): boolean {
-  return /^(?:[a-z][a-z\d+.-]*:\/\/|www\.)\S+$/i.test(text)
+  return /^(?:[a-z][a-z\d+.-]*:\/\/|www\.|(?:[a-z\d-]+\.)+[a-z]{2,}\/)\S+$/i.test(text)
 }

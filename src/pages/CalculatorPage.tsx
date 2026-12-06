@@ -1,3 +1,4 @@
+import { useLanguage } from "../lib/useLanguage"
 import { useEffect, useMemo, useState } from "react"
 import { AppShell } from "../components/AppShell"
 import { Footer } from "../components/Footer"
@@ -10,7 +11,6 @@ import { translations } from "../i18n/translations"
 import {
   trackCalculatorUsed,
   trackCurrencyChanged,
-  trackLanguageChanged,
   trackModeChanged,
   trackPageView,
   trackQuickScenarioClick,
@@ -34,7 +34,7 @@ import {
   calculateUoPFromNet,
 } from "../lib/taxCalculations"
 import { useTaxProfile } from "../lib/useTaxProfile"
-import type { Currency, InputType, Lang, SalaryInputPeriod } from "../types"
+import type { Currency, InputType, SalaryInputPeriod } from "../types"
 
 export function CalculatorPage({
   initialScenario,
@@ -43,7 +43,7 @@ export function CalculatorPage({
   initialScenario?: HomeCalculatorScenario
   jobOffer?: ConfirmedJobOffer
 }) {
-  const [lang, setLang] = useState<Lang>(jobOffer?.lang ?? "en")
+  const [lang, changeLanguage] = useLanguage(jobOffer?.lang)
   const initialAmount = jobOffer?.amount ?? initialScenario?.amount ?? 5_000
   const jobInputType = jobOffer?.amountKind === "net" ? "net" : "gross"
   const [inputType, setInputType] = useState<InputType>((jobOffer ? jobInputType : initialScenario?.type) ?? "net")
@@ -122,7 +122,7 @@ export function CalculatorPage({
         ? t.desiredNet.toLowerCase()
         : t.offeredGross.toLowerCase()
     return t.recruiterMessage(
-      fmt(amount, currency, period === "day" && !Number.isInteger(amount) ? 2 : 0),
+      fmt(amount, currency, period === "day" && !Number.isInteger(amount) ? 2 : 0, t.locale),
       type,
       t.salaryPeriod[period],
     )
@@ -166,10 +166,7 @@ export function CalculatorPage({
           onHome={() => {
             window.location.href = "/"
           }}
-          onLanguageChange={(nextLang) => {
-            setLang(nextLang)
-            trackLanguageChanged(nextLang)
-          }}
+          onLanguageChange={changeLanguage}
         />
         <AppShell>
           <CalculatorWorkspace
@@ -223,7 +220,7 @@ export function CalculatorPage({
               void copyRecruiterMessage()
             }}
           />
-          <RecommendedNext page="calculator" />
+          <RecommendedNext page="calculator" lang={lang} />
         </AppShell>
         <Footer t={t} />
       </div>

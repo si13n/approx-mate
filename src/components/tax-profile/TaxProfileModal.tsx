@@ -127,7 +127,7 @@ export function TaxProfileModal({
               >
                 {DEFAULT_TAX_RULES.b2b.ryczaltRates.map((rate) => (
                   <option key={rate} value={rate}>
-                    {Number((rate * 100).toFixed(1))}%
+                    {(rate * 100).toLocaleString(t.locale, { maximumFractionDigits: 1 })}%
                   </option>
                 ))}
               </select>

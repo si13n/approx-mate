@@ -178,6 +178,10 @@ export function summarize(results: EvalResult[]) {
 
 export function formatReport(results: EvalResult[]) {
   const { metrics, gates, latency } = summarize(results)
+  const urlResponses = results.filter((result) => result.kind === "url")
+  const readable = urlResponses.filter((result) => result.observation.status === 200)
+  const successfulCritical = tally(results.filter((result) => result.observation.status === 200)
+    .flatMap((result) => result.checks.filter((check) => criticalMetrics.includes(check.metric))))
   const cases = results.map((result) => {
     const run = result.observation
     const failures = [...new Set(result.checks.filter((check) => !check.pass).map((check) => check.metric))]
@@ -194,7 +198,10 @@ export function formatReport(results: EvalResult[]) {
   return [
     "| Case | Input | Language | Sector | HTTP | Time (ms) | Outcome |",
     "| --- | --- | --- | --- | ---: | ---: | --- |", ...cases, "",
-    "| Metric | Result |", "| --- | ---: |", ...metrics.map((metric) => `| ${metric.name} | ${percent(metric)} |`), "",
+    "| Metric | Result |", "| --- | ---: |",
+    `| URL analysis availability | ${percent({ pass: readable.length, count: urlResponses.length })} |`,
+    `| Critical-field accuracy on HTTP 200 responses | ${percent(successfulCritical)} |`,
+    ...metrics.map((metric) => `| ${metric.name} | ${percent(metric)} |`), "",
     `Successful-response latency (n=${latency.count}): p50 ${latency.p50 ?? "—"} ms, p95 ${latency.p95 ?? "—"} ms.`, "",
     ...(usage.length ? [`Observed usage (n=${usage.length}): ${tokens.input} input tokens (${tokens.cachedInput} cached), ${tokens.output} output tokens.`, ""] : []),
     costRows.length ? `Estimated OpenAI cost (n=${costRows.length}): $${costRows.reduce((sum, cost) => sum + cost, 0).toFixed(6)} total.` : "OpenAI cost: unavailable for this run.",

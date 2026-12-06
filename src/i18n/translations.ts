@@ -1,6 +1,8 @@
 import type { Lang, SalaryInputPeriod } from "../types"
+import { localeByLanguage } from "./site"
 
 export interface Translation {
+  locale: string
   targetQuestion: string
   desiredNet: string
   offeredGross: string
@@ -82,6 +84,7 @@ export interface Translation {
 }
 
 const en: Translation = {
+  locale: localeByLanguage.en,
   targetQuestion: "What do you want to know?",
   desiredNet: "Desired net",
   offeredGross: "Offered gross",
@@ -165,7 +168,7 @@ const en: Translation = {
 }
 
 const pl: Translation = {
-  ...en,
+  locale: localeByLanguage.pl,
   targetQuestion: "Co chcesz obliczyć?",
   desiredNet: "Oczekiwane netto",
   offeredGross: "Oferowane brutto",
@@ -248,7 +251,7 @@ const pl: Translation = {
 }
 
 const ua: Translation = {
-  ...en,
+  locale: localeByLanguage.ua,
   targetQuestion: "Що ви хочете розрахувати?",
   desiredNet: "Бажане нетто",
   offeredGross: "Запропоноване брутто",
@@ -280,8 +283,8 @@ const ua: Translation = {
   currency: "Валюта",
   setAssumptions: "Налаштуйте припущення для розрахунків B2B та UoP.",
   businessSettings: "Налаштування бізнесу",
-  businessDescription: "Ричалт і соціальне страхування",
-  ryczaltRate: "Ставка ричалту",
+  businessDescription: "Єдиний податок і соціальне страхування",
+  ryczaltRate: "Ставка єдиного податку (ryczałt)",
   howToChoose: "Як обрати?",
   ryczaltHelp: "Залежить від виду послуг і класифікації PKWiU.",
   zusPlan: "План внесків ZUS",
@@ -307,7 +310,7 @@ const ua: Translation = {
   invoiceLabel: "інвойс",
   takeHomeLabel: "на руки",
   loadingCalculator: "Завантаження калькулятора",
-  ryczaltTerm: "ричалт",
+  ryczaltTerm: "ryczałt",
   standardUop: "Стандартна UoP",
   commuterUop: "UoP з витратами на проїзд",
   jobXRayHeadline: "Побачте всю пропозицію одним поглядом.",

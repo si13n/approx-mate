@@ -1,4 +1,4 @@
-import { isRecord, MAX_JOB_TEXT_LENGTH } from "../src/lib/jobAnalysis"
+import { isRecord, MAX_JOB_TEXT_LENGTH, type JobSourceError } from "../src/lib/jobAnalysis"
 
 const maxUrlLength = 2_048
 const maxDocumentBytes = 1_500_000
@@ -18,9 +18,11 @@ const vacancyRoutes = new Map<string, RegExp>([
 export function publicJobUrl(value: string, base?: URL): URL | null {
   if (!value || value.length > maxUrlLength || /[\s\\]/.test(value)) return null
   try {
-    const input = /^www\./i.test(value) && !base ? `https://${value}` : value
+    const input = /^(?:[a-z\d-]+\.)+[a-z]{2,}\//i.test(value) && !base ? `https://${value}` : value
     const url = new URL(input, base)
     if (url.protocol !== "https:" || url.username || url.password || url.port) return null
+    if (url.hostname === "pracuj.pl") url.hostname = "www.pracuj.pl"
+    if (url.hostname === "www.pracuj.pl") url.pathname = url.pathname.replace(/%2c/gi, ",")
     if (/%(?:2f|5c|25)/i.test(url.pathname) || !vacancyRoutes.get(url.hostname)?.test(url.pathname)) return null
     url.hash = ""
     url.search = ""
@@ -178,11 +180,20 @@ export async function vacancyTextFromHtml(html: string): Promise<string> {
     .join("\n").slice(0, MAX_JOB_TEXT_LENGTH)
 }
 
+type VacancySource = { text: string } | { error: JobSourceError }
+
+function sourceFailure(status: number): JobSourceError {
+  if (status === 401 || status === 403) return "JOB_SOURCE_RESTRICTED"
+  if (status === 404 || status === 410) return "JOB_SOURCE_MISSING"
+  if (status === 408 || status === 429 || status >= 500) return "JOB_SOURCE_TEMPORARY"
+  return "JOB_SOURCE_UNREADABLE"
+}
+
 export async function readPublicVacancy(
   initialUrl: URL,
   fetcher: typeof fetch,
   extractText = vacancyTextFromHtml,
-): Promise<string> {
+): Promise<VacancySource> {
   const signal = AbortSignal.timeout(8_000)
   let url = initialUrl
   try {
@@ -195,19 +206,21 @@ export async function readPublicVacancy(
       if (redirects.has(response.status)) {
         const next = publicJobUrl(response.headers.get("Location") ?? "", url)
         await response.body?.cancel()
-        if (!next || hop === maxRedirects) return ""
+        if (!next || hop === maxRedirects) return { error: "JOB_SOURCE_UNREADABLE" }
         url = next
         continue
       }
       if (!response.ok) {
         await response.body?.cancel()
-        return ""
+        return { error: sourceFailure(response.status) }
       }
       const html = await readHtml(response)
-      return html ? await extractText(html) : ""
+      if (!html) return { error: "JOB_SOURCE_UNREADABLE" }
+      const text = await extractText(html).catch(() => "")
+      return text ? { text } : { error: "JOB_SOURCE_UNREADABLE" }
     }
   } catch {
-    // Blocked, slow and unreadable pages use the same paste-text fallback.
+    return { error: "JOB_SOURCE_TEMPORARY" }
   }
-  return ""
+  return { error: "JOB_SOURCE_UNREADABLE" }
 }

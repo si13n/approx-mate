@@ -52,7 +52,7 @@ export function OfferResultCard({
   const resultLabel = inputType === "net" ? grossLabel : t.takeHomeLabel
   const precision = period === "hour" || period === "day" ? 2 : 0
   const formatInCurrency = (value: number, unit: Currency, decimals: number) =>
-    fmt(fromPLN(value, unit, rates), unit, decimals)
+    fmt(fromPLN(value, unit, rates), unit, decimals, t.locale)
   const otherCurrencies = currencies.filter((unit) => unit !== currency)
   const periodEquivalents = (monthly: number) => {
     const value = fromMonthlyAmount(monthly, period, paidDays)

@@ -1,7 +1,6 @@
 import type { Lang } from "../types"
 
 const en = {
-  nav: "Compare",
   title: "Compare offers",
   intro: "See what two offers leave you with over a year.",
   useOffer: "Compare this offer",
@@ -30,7 +29,6 @@ const en = {
 }
 
 const pl: typeof en = {
-  nav: "Porównaj",
   title: "Porównaj oferty",
   intro: "Sprawdź, ile zostanie Ci na rękę w ciągu roku w obu ofertach.",
   useOffer: "Porównaj tę ofertę",
@@ -59,7 +57,6 @@ const pl: typeof en = {
 }
 
 const ua: typeof en = {
-  nav: "Порівняти",
   title: "Порівняти пропозиції",
   intro: "Дізнайтеся, скільки залишиться на руки за рік за кожною пропозицією.",
   useOffer: "Порівняти цю пропозицію",

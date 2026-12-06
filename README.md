@@ -16,7 +16,7 @@ Production: [approxmate.me](https://approxmate.me)
 - EN, PL, and UA interfaces.
 - Tax profile saved locally in the browser.
 
-The `/job-xray` screen analyzes pasted descriptions and public HTTPS vacancy links from Pracuj.pl, Just Join IT, No Fluff Jobs, Lever, and Greenhouse. If a page requires sign-in, loads its description in JavaScript, or blocks the Worker, paste the vacancy description. The Worker checks redirect destinations and sends the extracted text, including relevant page metadata, to OpenAI. The sample can be opened independently.
+The `/job-xray` screen analyzes pasted descriptions and public HTTPS vacancy links from Pracuj.pl, Just Join IT, No Fluff Jobs, Lever, and Greenhouse. If a site restricts automated access or a listing has expired, Job X-Ray explains what happened and offers to open the original link or paste the vacancy text. The Worker checks redirect destinations and sends the extracted text, including relevant page metadata, to OpenAI. The sample can be opened independently.
 
 Job X-Ray extracts requirements, duties, benefits and material conditions with source quotes. Offer Score uses a fixed five-category rubric for clarity, coverage and consistency. You can expand the score to inspect each category.
 

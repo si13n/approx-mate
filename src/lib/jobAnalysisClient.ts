@@ -23,17 +23,24 @@ export async function requestJobAnalysis(source: string): Promise<JobAnalysisRes
     })
     const data: unknown = await response.json().catch(() => null)
     if (signal.aborted) return { error: "AI_TIMEOUT" }
+    const sourceUrl = kind === "url" && isRecord(data) && typeof data.sourceUrl === "string"
+      ? safeSourceUrl(data.sourceUrl)
+      : undefined
     if (!response.ok) {
-      return { error: isRecord(data) && isJobAnalysisError(data.error) ? data.error : "AI_UNAVAILABLE" }
+      return { error: isRecord(data) && isJobAnalysisError(data.error) ? data.error : "AI_UNAVAILABLE", sourceUrl }
     }
-    if (isRecord(data) && isJobAnalysis(data.analysis)) {
-      const sourceUrl = kind === "url" && typeof data.sourceUrl === "string" && /^https:\/\//i.test(data.sourceUrl)
-        ? data.sourceUrl
-        : undefined
-      return { analysis: data.analysis, sourceUrl }
-    }
+    if (isRecord(data) && isJobAnalysis(data.analysis)) return { analysis: data.analysis, sourceUrl }
     return { error: "AI_INVALID_OUTPUT" }
   } catch {
     return { error: signal.aborted ? "AI_TIMEOUT" : "AI_UNAVAILABLE" }
+  }
+}
+
+function safeSourceUrl(value: string): string | undefined {
+  try {
+    const url = new URL(value)
+    if (url.protocol === "https:" && !url.username && !url.password) return url.href
+  } catch {
+    // Ignore malformed response metadata.
   }
 }

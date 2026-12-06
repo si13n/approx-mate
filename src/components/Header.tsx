@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { compareTranslations } from "../i18n/compare"
+import { siteCopy } from "../i18n/site"
 import type { Lang } from "../types"
 import type { Translation } from "../i18n/translations"
 import logoMark from "../assets/logo-mark.svg"
@@ -22,13 +22,9 @@ export function Header({
   const [mobileOpen, setMobileOpen] = useState(false)
   const mobileMenuRef = useRef<HTMLElement>(null)
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null)
-  const navItems = [
-    { href: "/calculator", label: "Calculator", id: "calculator" },
-    { href: "/compare", label: compareTranslations[lang].nav, id: "compare" },
-    { href: "/job-xray", label: "Job X-RAY", id: "job-xray" },
-    { href: "/how-it-works", label: "How it works", id: "how-it-works" },
-    { href: "/about", label: "About", id: "about" },
-  ]
+  const copy = siteCopy[lang]
+  const navItems = (["calculator", "compare", "job-xray", "how-it-works", "about"] as const)
+    .map((id) => ({ id, href: `/${id}`, label: copy.nav[id] }))
 
   useEffect(() => {
     if (!mobileOpen) return
@@ -128,7 +124,7 @@ export function Header({
           ref={mobileMenuButtonRef}
           type="button"
           className="flex size-9 items-center justify-center rounded-full bg-action-primary desktop:hidden"
-          aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+          aria-label={mobileOpen ? copy.closeNavigation : copy.openNavigation}
           aria-expanded={mobileOpen}
           aria-controls="mobile-navigation"
           onClick={() => setMobileOpen((open) => !open)}

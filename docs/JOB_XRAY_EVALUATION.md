@@ -28,7 +28,8 @@ Set `JOB_XRAY_EVAL_OUTPUT` to write a Markdown report. Reports show failed gates
 | --- | --- |
 | Schema | Every case needs HTTP 200 and the expanded `JobAnalysis` shape. An unreadable URL counts as a failed case. |
 | Compensation | Compare salary status, exact quoted numeric amounts, currency, pay period and gross or invoice basis where labelled. |
-| Critical fields | Aggregate compensation, contract, location and work-mode checks where labels exist. |
+| Critical fields | Aggregate compensation, contract, location and work-mode checks where labels exist. The report also shows accuracy for HTTP 200 responses so source availability is visible separately. |
+| URL availability | Share of public sources that returned analysis. The case table shows access restrictions, missing pages and temporary source failures. |
 | Seniority and experience | Check the status and expected wording for each labelled field. |
 | Requirements and benefits | Precision is the share of returned snippets matching a labelled concept. Recall is the share of labelled concepts found. Required and preferred use separate labels. |
 | Contradictions | Compare the set of fields marked as conflicting against the labelled set. |

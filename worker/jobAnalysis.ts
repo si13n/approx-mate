@@ -24,6 +24,9 @@ const errorStatus: Record<JobAnalysisError, number> = {
   JOB_INPUT_TOO_LONG: 413,
   JOB_INPUT_UNSUPPORTED: 400,
   JOB_SOURCE_UNREADABLE: 422,
+  JOB_SOURCE_RESTRICTED: 422,
+  JOB_SOURCE_MISSING: 422,
+  JOB_SOURCE_TEMPORARY: 422,
   AI_UNAVAILABLE: 503,
   AI_TIMEOUT: 504,
   AI_RATE_LIMITED: 429,
@@ -106,17 +109,18 @@ export async function getJobAnalysisResponse(
     return json({ error: "AI_UNAVAILABLE" })
   }
 
-  const text = "url" in input ? await readPublicVacancy(input.url, fetcher, extractText) : input.text
-  if (!text) return json({ error: "JOB_SOURCE_UNREADABLE" })
+  const sourceUrl = "url" in input ? input.url.href : undefined
+  const source = "url" in input ? await readPublicVacancy(input.url, fetcher, extractText) : input
+  if ("error" in source) return json({ error: source.error, sourceUrl })
 
   const model = env.OPENAI_JOB_XRAY_MODEL?.trim() || undefined
-  const result = await extractJobAnalysis(text, env.OPENAI_API_KEY, model, fetcher)
-  if ("analysis" in result && "url" in input) {
+  const result = await extractJobAnalysis(source.text, env.OPENAI_API_KEY, model, fetcher)
+  if ("analysis" in result && sourceUrl) {
     const { analysis } = result
     if (!hasJobEvidence(analysis)) {
-      return json({ error: "JOB_SOURCE_UNREADABLE" })
+      return json({ error: "JOB_SOURCE_UNREADABLE", sourceUrl })
     }
-    return json({ analysis, sourceUrl: input.url.href })
+    return json({ analysis, sourceUrl })
   }
   return json(result)
 }
