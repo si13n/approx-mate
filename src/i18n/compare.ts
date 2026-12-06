@@ -2,7 +2,7 @@ import type { Lang } from "../types"
 
 const en = {
   title: "Compare offers",
-  intro: "See what two offers leave you with over a year.",
+  intro: "Compare annual take-home pay and working conditions.",
   useOffer: "Compare this offer",
   useEstimate: "Compare this estimate",
   offerA: "Offer A",
@@ -30,7 +30,7 @@ const en = {
 
 const pl: typeof en = {
   title: "Porównaj oferty",
-  intro: "Sprawdź, ile zostanie Ci na rękę w ciągu roku w obu ofertach.",
+  intro: "Porównaj roczne wynagrodzenie na rękę i warunki pracy.",
   useOffer: "Porównaj tę ofertę",
   useEstimate: "Porównaj ten szacunek",
   offerA: "Oferta A",
@@ -58,7 +58,7 @@ const pl: typeof en = {
 
 const ua: typeof en = {
   title: "Порівняти пропозиції",
-  intro: "Дізнайтеся, скільки залишиться на руки за рік за кожною пропозицією.",
+  intro: "Порівняйте річну суму на руки й умови роботи.",
   useOffer: "Порівняти цю пропозицію",
   useEstimate: "Порівняти цей розрахунок",
   offerA: "Пропозиція A",

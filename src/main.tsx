@@ -22,7 +22,7 @@ if (pathname === "/") {
 } else if (pathname === "/compare") {
   const handoff = takeJobOffer("compare")
   const jobOffer = handoff && handoff.destination !== "calculator"
-    ? { offer: handoff.offer, slot: handoff.destination }
+    ? { offer: handoff.offer, slot: handoff.destination, conditions: handoff.conditions }
     : undefined
   page = <ComparePage initialOffer={takeCalculatorOffer()} jobOffer={jobOffer} />
 } else if (pathname === "/job-xray") {

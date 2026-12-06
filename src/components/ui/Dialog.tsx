@@ -11,7 +11,7 @@ interface DialogProps {
 }
 
 const focusableSelector =
-  "button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])"
+  "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])"
 
 export function Dialog({
   open,
