@@ -2,6 +2,7 @@ import { useState } from "react"
 import { jobXRayCopy } from "../../i18n/jobXRay"
 import type { JobAnalysis } from "../../lib/jobAnalysis"
 import type { ConfirmedJobOffer } from "../../lib/jobOfferHandoff"
+import { conditionsFromAnalysis } from "../../lib/offerConditions"
 import type { Lang } from "../../types"
 import { JobResultDetails, JobResultOverview } from "./JobResultDetails"
 import { JobOfferConfirmation } from "./JobOfferConfirmation"
@@ -63,7 +64,7 @@ export function JobXRayResult({ analysis, sourceUrl, lang }: { analysis: JobAnal
           )
         })}
       </dl>
-      <JobOfferConfirmation evidence={analysis.salary.evidence} lang={lang} replyOffer={replyOffer} onConfirm={setReplyOffer} />
+      <JobOfferConfirmation evidence={analysis.salary.evidence} conditions={conditionsFromAnalysis(analysis)} lang={lang} replyOffer={replyOffer} onConfirm={setReplyOffer} />
       <JobRecruiterReply analysis={analysis} offer={replyOffer} lang={lang} />
       {analysis.details && <JobResultDetails analysis={analysis} details={analysis.details} lang={lang} />}
       {gaps.length > 0 && (
