@@ -144,7 +144,6 @@ describe("job analysis worker", () => {
 
   it.each([
     () => new Response(null, { status: 302, headers: { Location: "https://example.com/job/123" } }),
-    () => new Response(null, { status: 403 }),
     () => Response.json({ salary: 12000 }),
     () => new Response("Page", { headers: { "Content-Type": "text/html", "Content-Length": "1500001" } }),
     () => new Response("x".repeat(1_500_001), { headers: { "Content-Type": "text/html" } }),
@@ -156,9 +155,29 @@ describe("job analysis worker", () => {
       environment(), fetcher, extract,
     )
     expect(response.status).toBe(422)
-    expect(await response.json()).toEqual({ error: "JOB_SOURCE_UNREADABLE" })
+    expect(await response.json()).toEqual({ error: "JOB_SOURCE_UNREADABLE", sourceUrl: "https://www.pracuj.pl/praca/qa,oferta,123" })
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(extract).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [401, "JOB_SOURCE_RESTRICTED"],
+    [403, "JOB_SOURCE_RESTRICTED"],
+    [404, "JOB_SOURCE_MISSING"],
+    [410, "JOB_SOURCE_MISSING"],
+    [408, "JOB_SOURCE_TEMPORARY"],
+    [429, "JOB_SOURCE_TEMPORARY"],
+    [503, "JOB_SOURCE_TEMPORARY"],
+  ] as const)("preserves the original link for an upstream HTTP %s", async (status, error) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status }))
+    const sourceUrl = "https://www.pracuj.pl/praca/qa,oferta,123"
+    const response = await getJobAnalysisResponse(
+      request({ kind: "url", value: "pracuj.pl/praca/qa%2Coferta%2c123?tracking=private#section" }),
+      environment(), fetcher,
+    )
+    expect(response.status).toBe(422)
+    expect(await response.json()).toEqual({ error, sourceUrl })
+    expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual([sourceUrl])
   })
 
   it.each([
@@ -167,6 +186,7 @@ describe("job analysis worker", () => {
     "https://user@www.pracuj.pl/praca/qa,oferta,123",
     "https://www.pracuj.pl.example.com/praca/qa,oferta,123",
     "https://www.pracuj.pl/praca/search",
+    "https://www.pracuj.pl/praca/qa%2Falternate%2Coferta%2C123",
   ])("only fetches allowlisted HTTPS vacancy routes", async (url) => {
     const fetcher = vi.fn<typeof fetch>()
     const response = await getJobAnalysisResponse(request({ kind: "url", value: url }), environment(), fetcher)
@@ -252,7 +272,7 @@ describe("job analysis worker", () => {
       environment(), fetcher, async () => "Unavailable vacancy page",
     )
     expect(response.status).toBe(422)
-    expect(await response.json()).toEqual({ error: "JOB_SOURCE_UNREADABLE" })
+    expect(await response.json()).toEqual({ error: "JOB_SOURCE_UNREADABLE", sourceUrl: "https://job-boards.greenhouse.io/example/jobs/123" })
     expect(fetcher).toHaveBeenCalledTimes(2)
   })
 

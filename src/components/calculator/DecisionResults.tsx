@@ -39,14 +39,12 @@ interface DecisionResultsProps {
   onCopy: () => void
 }
 
-const localeByLanguage = { en: "en-US", pl: "pl-PL", ua: "uk-UA" } satisfies Record<Lang, string>
-
 export function DecisionResults(props: DecisionResultsProps) {
   const [calculationOpen, setCalculationOpen] = useState(false)
   const toggleCalculation = () => setCalculationOpen((open) => !open)
   const isRate = props.period === "day" || props.period === "hour"
   const precision = isRate && !Number.isInteger(props.amount) ? 2 : 0
-  const target = fmt(props.amount, props.currency, precision)
+  const target = fmt(props.amount, props.currency, precision, props.t.locale)
   const decisionLabel =
     props.inputType === "net" ? props.t.toTakeHome : props.t.offeredGross
   const { t, profile, paidDays, rateDate } = props
@@ -56,7 +54,7 @@ export function DecisionResults(props: DecisionResultsProps) {
     preferential: t.preferential,
     full: t.fullZus,
   }[profile.b2b.zusProfile]
-  const ryczalt = (profile.b2b.ryczaltRate * 100).toLocaleString(localeByLanguage[props.lang], {
+  const ryczalt = (profile.b2b.ryczaltRate * 100).toLocaleString(t.locale, {
     maximumFractionDigits: 1,
   })
   const b2bAssumptions = [
@@ -90,7 +88,7 @@ export function DecisionResults(props: DecisionResultsProps) {
       <div>
         <h2
           id="decision-title"
-          className="font-display text-[26px] font-bold leading-[1.12] text-text-primary desktop:text-[28px]"
+          className="font-hero text-[26px] font-semibold leading-[1.12] text-text-primary desktop:text-[28px]"
         >
           {decisionLabel} {target} / {props.t.salaryPeriod[props.period]}
         </h2>
@@ -111,7 +109,7 @@ export function DecisionResults(props: DecisionResultsProps) {
               >
                 {t.nbpRates}{" · "}
                 <time dateTime={rateDate}>
-                  {formatRateDate(rateDate, localeByLanguage[props.lang])}
+                  {formatRateDate(rateDate, t.locale)}
                 </time>
               </a>
             ) : (

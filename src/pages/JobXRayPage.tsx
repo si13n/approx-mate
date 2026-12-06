@@ -1,3 +1,5 @@
+import { PageHero } from "../components/PageHero"
+import jobIcon from "../assets/recommendations/job-xray.svg"
 import { useRef, useState, type FormEvent } from "react"
 import { Footer } from "../components/Footer"
 import { Header } from "../components/Header"
@@ -7,19 +9,18 @@ import { RecommendedNext } from "../components/RecommendedNext"
 import { Button } from "../components/ui/Button"
 import { jobXRayCopy } from "../i18n/jobXRay"
 import { translations } from "../i18n/translations"
-import { trackLanguageChanged } from "../lib/analytics"
-import { MAX_JOB_TEXT_LENGTH, type JobAnalysis, type JobAnalysisError } from "../lib/jobAnalysis"
+import { useLanguage } from "../lib/useLanguage"
+import { jobSourceErrors, MAX_JOB_TEXT_LENGTH, type JobAnalysis, type JobAnalysisError } from "../lib/jobAnalysis"
 import { requestJobAnalysis } from "../lib/jobAnalysisClient"
-import type { Lang } from "../types"
 import "./JobXRayPage.css"
 
 type View =
   | { type: "idle" | "sample" | "pending" }
-  | { type: "error"; error: JobAnalysisError }
+  | { type: "error"; error: JobAnalysisError; sourceUrl?: string }
   | { type: "result"; analysis: JobAnalysis; sourceUrl?: string }
 
 export function JobXRayPage() {
-  const [lang, setLang] = useState<Lang>("en")
+  const [lang, changeLanguage] = useLanguage()
   const [jobSource, setJobSource] = useState("")
   const [view, setView] = useState<View>({ type: "idle" })
   const inFlight = useRef(false)
@@ -28,7 +29,7 @@ export function JobXRayPage() {
   const copy = jobXRayCopy[lang]
   const pending = view.type === "pending"
   const sample = view.type === "sample"
-  const pasteFallback = view.type === "error" && (view.error === "JOB_INPUT_UNSUPPORTED" || view.error === "JOB_SOURCE_UNREADABLE")
+  const pasteFallback = view.type === "error" && (view.error === "JOB_INPUT_UNSUPPORTED" || jobSourceErrors.some((error) => error === view.error))
 
   async function handleAnalyze(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -40,7 +41,7 @@ export function JobXRayPage() {
       const result = await requestJobAnalysis(jobSource)
       setView("analysis" in result
         ? { type: "result", analysis: result.analysis, sourceUrl: result.sourceUrl }
-        : { type: "error", error: result.error })
+        : { type: "error", error: result.error, sourceUrl: result.sourceUrl })
     } finally {
       inFlight.current = false
     }
@@ -53,21 +54,12 @@ export function JobXRayPage() {
         t={t}
         activePage="job-xray"
         onHome={() => { window.location.href = "/" }}
-        onLanguageChange={(nextLang) => {
-          setLang(nextLang)
-          trackLanguageChanged(nextLang)
-        }}
+        onLanguageChange={changeLanguage}
       />
 
       <main className="mx-auto w-[calc(100%-48px)] max-w-[1296px] flex-1 desktop:w-[calc(100%-144px)] desktop:px-6">
         <section className="pt-8 desktop:pt-11" aria-labelledby="job-xray-heading">
-          <h1
-            id="job-xray-heading"
-            className="font-display text-[28px] font-bold leading-10 text-text-primary desktop:text-[40px] desktop:font-extrabold desktop:leading-12 desktop:tracking-[-1px]"
-          >
-            <span className="desktop:hidden">{t.jobXRayHeadlineShort}</span>
-            <span className="hidden desktop:inline">{t.jobXRayHeadline}</span>
-          </h1>
+          <PageHero id="job-xray-heading" title={t.jobXRayHeadline} shortTitle={t.jobXRayHeadlineShort} icon={jobIcon} tone="purple" />
           <form className="mt-5 desktop:mt-6" onSubmit={handleAnalyze}>
             <div className="flex flex-col gap-2 rounded-2xl border border-border-subtle bg-surface p-2.5 focus-within:border-primary tablet:flex-row tablet:items-end desktop:p-3">
               <label className="sr-only" htmlFor="job-xray-source">{copy.placeholder}</label>
@@ -107,12 +99,19 @@ export function JobXRayPage() {
           <div className="mt-4">
             <p className="text-sm text-danger" role="alert">{copy.errors[view.error]}</p>
             {pasteFallback && (
-              <Button variant="ghost" size="sm" className="-ml-3 mt-1" onClick={() => {
-                sourceField.current?.focus()
-                sourceField.current?.select()
-              }}>
-                {copy.pasteText}
-              </Button>
+              <div className="mt-1 flex flex-wrap items-center gap-x-3">
+                {view.sourceUrl && (
+                  <a href={view.sourceUrl} target="_blank" rel="noreferrer" className="min-h-8 rounded-control py-2 text-[13px] font-semibold text-action underline focus-visible:outline-2 focus-visible:outline-primary">
+                    {copy.original}
+                  </a>
+                )}
+                <Button variant="ghost" size="sm" className={view.sourceUrl ? undefined : "-ml-3"} onClick={() => {
+                  sourceField.current?.focus()
+                  sourceField.current?.select()
+                }}>
+                  {copy.pasteText}
+                </Button>
+              </div>
             )}
           </div>
         )}
@@ -120,12 +119,12 @@ export function JobXRayPage() {
           <div className="mt-4">
             <p className="text-sm font-semibold">{copy.sample}</p>
             <p className="text-xs text-text-secondary">{copy.sampleNote}</p>
-            <JobXRayPreview />
+            <JobXRayPreview lang={lang} />
           </div>
         )}
         {view.type === "result" && <JobXRayResult analysis={view.analysis} sourceUrl={view.sourceUrl} lang={lang} />}
 
-        <RecommendedNext page="job-xray" />
+        <RecommendedNext page="job-xray" lang={lang} />
       </main>
 
       <Footer t={t} />

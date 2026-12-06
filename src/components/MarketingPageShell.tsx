@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { translations } from "../i18n/translations"
-import { trackLanguageChanged } from "../lib/analytics"
+import { useLanguage } from "../lib/useLanguage"
 import type { Lang } from "../types"
 import { Footer } from "./Footer"
 import { Header } from "./Header"
@@ -14,7 +14,7 @@ export function MarketingPageShell({
   activePage: MarketingPage
   children: (lang: Lang) => ReactNode
 }) {
-  const [lang, setLang] = useState<Lang>("en")
+  const [lang, changeLanguage] = useLanguage()
   const t = translations[lang]
 
   return (
@@ -26,10 +26,7 @@ export function MarketingPageShell({
         onHome={() => {
           window.location.href = "/"
         }}
-        onLanguageChange={(nextLang) => {
-          setLang(nextLang)
-          trackLanguageChanged(nextLang)
-        }}
+        onLanguageChange={changeLanguage}
       />
       {children(lang)}
       <Footer t={t} />

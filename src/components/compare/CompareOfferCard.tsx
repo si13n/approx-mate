@@ -96,14 +96,14 @@ export function CompareOfferCard({ title, offer, estimate, onChange, t, c }: Com
         <div className="mt-5 border-t border-border-subtle pt-4">
           <dl className="space-y-2 text-sm text-text-secondary">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <dt>{t.monthlyAverage}</dt><dd className="tabular-nums">{fmt(estimate.monthlyAverage, "PLN", 2)}</dd>
+              <dt>{t.monthlyAverage}</dt><dd className="tabular-nums">{fmt(estimate.monthlyAverage, "PLN", 2, t.locale)}</dd>
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <dt>{c.annualGross}</dt><dd className="tabular-nums">{fmt(estimate.annualGross, "PLN", 2)}</dd>
+              <dt>{c.annualGross}</dt><dd className="tabular-nums">{fmt(estimate.annualGross, "PLN", 2, t.locale)}</dd>
             </div>
             {isB2B && (
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <dt>{c.unbilledRevenue}</dt><dd className="tabular-nums">{fmt(estimate.unbilledRevenue, "PLN", 2)}</dd>
+                <dt>{c.unbilledRevenue}</dt><dd className="tabular-nums">{fmt(estimate.unbilledRevenue, "PLN", 2, t.locale)}</dd>
               </div>
             )}
           </dl>

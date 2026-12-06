@@ -1,3 +1,5 @@
+import { PageHero } from "../components/PageHero"
+import workflowIcon from "../assets/job-xray/calculator.svg"
 import { MarketingPageShell } from "../components/MarketingPageShell"
 import { ToolCards } from "../components/MarketingContent"
 import { marketingCopy } from "../i18n/marketing"
@@ -10,10 +12,7 @@ export function HowItWorksPage() {
         const copy = marketingCopy[lang]
         return (
           <main className="static-page__main">
-            <section className="static-page__hero static-page__hero--center" aria-labelledby="how-heading">
-              <h1 id="how-heading">{copy.howTitle}</h1>
-              <p>{copy.howIntro}</p>
-            </section>
+            <PageHero title={copy.howTitle} intro={copy.howIntro} icon={workflowIcon} />
             <ToolCards heading={copy.toolsHeading} tools={copy.tools} />
             <section className="static-page__note">
               <h2>{copy.assumptions}</h2>

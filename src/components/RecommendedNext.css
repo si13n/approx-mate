@@ -9,9 +9,8 @@
 }
 
 .recommended-next__heading { display: flex; flex-direction: column; gap: 4px; }
-.recommended-next__heading .recommended-next__eyebrow { font-size: 12px; font-weight: 500; line-height: 17px; color: var(--color-accent-purple); }
 .recommended-next__heading h2 { font-size: 26px; font-weight: 700; line-height: 34px; }
-.recommended-next__heading > p, .recommendation-card__heading p { font-size: 14px; line-height: 20px; color: var(--color-text-secondary); }
+.recommendation-card__heading p { font-size: 14px; line-height: 20px; color: var(--color-text-secondary); }
 
 /* Equal tracks also keep stacked mobile cards the same height as each other. */
 .recommended-next__grid { display: grid; grid-auto-rows: 1fr; align-items: stretch; gap: 12px; }
@@ -38,8 +37,6 @@
 .recommendation-card__preview dd { min-height: 20px; margin-top: 2px; font-size: 13px; font-weight: 500; line-height: 18px; }
 .recommendation-card__preview > span { font-size: 11px; line-height: 16px; color: var(--color-text-secondary); }
 .recommendation-card__action { min-height: 24px; padding: 0; font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: -0.1px; color: var(--color-accent-purple); }
-.recommendation-card__action:disabled { opacity: 1; cursor: default; }
-.recommendation-card__action:disabled:hover { background: transparent; }
 
 @media (min-width: 48rem) {
   .recommended-next__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

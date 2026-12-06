@@ -43,14 +43,16 @@ const sliderSteps: Record<SalaryInputPeriod, number> = {
   year: 1200,
 }
 
-function formatEditableAmount(value: string) {
+function formatEditableAmount(value: string, locale: string, separator: string) {
   if (!value) return ""
   const [whole = "", decimal] = value.split(".")
-  const formattedWhole = Number(whole || 0).toLocaleString("en-US")
-  return decimal === undefined ? formattedWhole : `${formattedWhole}.${decimal}`
+  const formattedWhole = Number(whole || 0).toLocaleString(locale)
+  return decimal === undefined ? formattedWhole : `${formattedWhole}${separator}${decimal}`
 }
 
 export function TargetPanel(props: TargetPanelProps) {
+  const locale = props.t.locale
+  const decimalSeparator = locale === "en-US" ? "." : ","
   const monthlyMin = 1_000
   const monthlyMax = props.currency === "PLN" ? MAX_MONTHLY_PLN_SLIDER_AMOUNT : 10_000
   const minimum = fromMonthlyAmount(monthlyMin, props.period, props.paidDays)
@@ -67,14 +69,16 @@ export function TargetPanel(props: TargetPanelProps) {
     preferential: props.t.preferential,
     full: props.t.fullZus,
   }[props.profile.b2b.zusProfile]
-  const rateLabel = `${Number((props.profile.b2b.ryczaltRate * 100).toFixed(1))}% ${props.t.ryczaltTerm}`
+  const rateLabel = `${(props.profile.b2b.ryczaltRate * 100).toLocaleString(locale, { maximumFractionDigits: 1 })}% ${props.t.ryczaltTerm}`
   const uopLabel =
     props.profile.uop.kupType === "standard"
       ? props.t.standardUop
       : props.t.commuterUop
 
   const setAmount = (value: string) => {
-    const normalized = value.replace(/,/g, "").replace(/[^\d.]/g, "")
+    const decimalValue = decimalSeparator === "." ? value.replace(/,/g, "")
+      : value.includes(",") ? value.replace(/\./g, "").replace(",", ".") : value
+    const normalized = decimalValue.replace(/[^\d.]/g, "")
     const [whole = "", ...decimals] = normalized.split(".")
     const next = decimals.length
       ? `${whole}.${decimals.join("").slice(0, 2)}`
@@ -130,7 +134,7 @@ export function TargetPanel(props: TargetPanelProps) {
             id="target-amount"
             type="text"
             inputMode="decimal"
-            value={formatEditableAmount(props.rawAmount)}
+            value={formatEditableAmount(props.rawAmount, locale, decimalSeparator)}
             onChange={(event) => setAmount(event.target.value)}
             className="min-w-0 flex-1 bg-transparent font-display text-[38px] font-bold leading-none tabular-nums text-text-primary outline-none"
           />

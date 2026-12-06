@@ -1,77 +1,53 @@
 import { useId } from "react"
-import { Button } from "./ui/Button"
+import { fmt } from "../lib/formatting"
+import { translations } from "../i18n/translations"
+import { siteCopy } from "../i18n/site"
+import type { Lang } from "../types"
 import compareIcon from "../assets/job-xray/compare.svg"
 import calculatorIcon from "../assets/job-xray/calculator.svg"
 import jobXRayIcon from "../assets/recommendations/job-xray.svg"
 import "./RecommendedNext.css"
 
-type Feature = "calculator" | "job-xray" | "compare"
-
-const recommendations = {
-  "job-xray": {
-    title: "Job X-Ray", icon: jobXRayIcon, tone: "blue",
-    description: "Review compensation, contract and work setup from a vacancy description.",
-    action: "Open Job X-Ray →",
-  },
-  compare: {
-    title: "Compare offers", icon: compareIcon, tone: "purple",
-    description: "Compare two offers by annual take-home, contract, and time off.",
-    action: "Compare offers →",
-  },
-  calculator: {
-    title: "Calculator", icon: calculatorIcon, tone: "blue",
-    description: "Estimate take-home pay for B2B or employment.",
-    first: { label: "Desired net", value: "$5,000" },
-    second: { label: "Offer gross", value: "≈ $7,000" },
-    separator: "VS", action: "Open calculator →",
-  },
-} satisfies Record<Feature, {
-  title: string
-  icon: string
-  tone: string
-  description: string
-  first?: { label: string; value: string }
-  second?: { label: string; value: string }
-  separator?: string
-  action: string
-}>
+const featureStyle = {
+  "job-xray": { icon: jobXRayIcon, tone: "blue" },
+  compare: { icon: compareIcon, tone: "purple" },
+  calculator: { icon: calculatorIcon, tone: "blue" },
+}
 
 const pageFeatures = {
   calculator: ["job-xray", "compare"],
   "job-xray": ["compare", "calculator"],
 } as const
 
-export function RecommendedNext({ page }: { page: keyof typeof pageFeatures }) {
+export function RecommendedNext({ page, lang }: { page: keyof typeof pageFeatures; lang: Lang }) {
   const headingId = useId()
-
+  const copy = siteCopy[lang]
+  const t = translations[lang]
   return (
-    <section className="recommended-next" aria-labelledby={headingId} lang="en">
+    <section className="recommended-next" aria-labelledby={headingId}>
       <div className="recommended-next__heading">
-        <p className="recommended-next__eyebrow">EXPLORE MORE</p>
-        <h2 id={headingId}>Recommended next</h2>
-        <p>Keep moving with the tools that fit the next decision.</p>
+        <h2 id={headingId}>{copy.recommended.heading}</h2>
       </div>
       <div className="recommended-next__grid">
         {pageFeatures[page].map((feature) => {
-          const card = recommendations[feature]
+          const style = featureStyle[feature]
+          const card = copy.recommended.features[feature]
           return (
-            <article className={`recommendation-card recommendation-card--${card.tone}`} key={feature}>
+            <article className={`recommendation-card recommendation-card--${style.tone}`} key={feature}>
               <div className="recommendation-card__heading">
-                <div className="recommendation-card__icon"><img src={card.icon} alt="" /></div>
-                <div><h3>{card.title}</h3><p>{card.description}</p></div>
+                <div className="recommendation-card__icon"><img src={style.icon} alt="" /></div>
+                <div><h3>{copy.nav[feature]}</h3><p>{card.description}</p></div>
               </div>
-              {"first" in card && (
+              {feature === "calculator" && (
                 <div className="recommendation-card__preview">
-                  <dl><dt>{card.first.label}</dt><dd>{card.first.value}</dd></dl>
-                  <span>{card.separator}</span>
-                  <dl><dt>{card.second.label}</dt><dd>{card.second.value}</dd></dl>
+                  <dl><dt>{t.desiredNet}</dt><dd>{fmt(5000, "USD", 0, t.locale)}</dd></dl>
+                  <span aria-hidden="true">→</span>
+                  <dl><dt>{t.offeredGross}</dt><dd>≈ {fmt(7000, "USD", 0, t.locale)}</dd></dl>
                 </div>
               )}
-              {feature !== "calculator" ? (
-                <a href={`/${feature}`} className="recommendation-card__action flex items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">{card.action}</a>
-              ) : (
-                <Button variant="ghost" disabled className="recommendation-card__action">{card.action}</Button>
-              )}
+              <a href={`/${feature}`} className="recommendation-card__action flex items-center gap-1 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                {card.action} <span aria-hidden="true">→</span>
+              </a>
             </article>
           )
         })}

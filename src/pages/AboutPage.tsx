@@ -1,3 +1,5 @@
+import { PageHero } from "../components/PageHero"
+import aboutIcon from "../assets/logo-mark.svg"
 import { MarketingPageShell } from "../components/MarketingPageShell"
 import { ToolCards } from "../components/MarketingContent"
 import { marketingCopy } from "../i18n/marketing"
@@ -10,10 +12,7 @@ export function AboutPage() {
         const copy = marketingCopy[lang]
         return (
           <main className="static-page__main">
-            <section className="static-page__hero" aria-labelledby="about-heading">
-              <h1 id="about-heading">{copy.aboutTitle}</h1>
-              <p>{copy.aboutIntro}</p>
-            </section>
+            <PageHero title={copy.aboutTitle} intro={copy.aboutIntro} icon={aboutIcon} />
             <ToolCards heading={copy.toolsHeading} tools={copy.tools} />
             <section className="static-page__note">
               <h2>{copy.project}</h2>

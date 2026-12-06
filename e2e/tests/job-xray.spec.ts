@@ -78,12 +78,13 @@ test('keeps the URL and makes it easy to paste text when the source cannot be re
   const link = 'https://www.pracuj.pl/praca/qa-engineer,oferta,123'
   await page.route('**/api/job-analysis', (route) => {
     expect(route.request().postDataJSON()).toEqual({ input: { kind: 'url', value: link } })
-    return route.fulfill({ status: 422, json: { error: 'JOB_SOURCE_UNREADABLE' } })
+    return route.fulfill({ status: 422, json: { error: 'JOB_SOURCE_RESTRICTED', sourceUrl: link } })
   })
 
   await jobXRayPage.goto()
   await jobXRayPage.submitVacancy(link)
-  await expect(page.getByRole('alert')).toContainText('Paste the job description instead')
+  await expect(page.getByRole('alert')).toContainText('The job site limits automatic access')
+  await expect(page.getByRole('link', { name: 'View original offer' })).toHaveAttribute('href', link)
   await expect(jobXRayPage.vacancyInput).toHaveValue(link)
   await page.getByRole('button', { name: 'Use vacancy text instead' }).click()
   await expect(jobXRayPage.vacancyInput).toBeFocused()

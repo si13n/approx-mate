@@ -61,7 +61,7 @@ export function JobOfferConfirmation({ evidence, lang }: { evidence: string[]; l
             <span className="text-sm text-text-secondary">{copy.quotedAmounts}</span>
             {amounts.map((value) => (
               <Button key={value} variant="secondary" size="sm" aria-pressed={amount !== "" && Number(amount) === value} onClick={() => setAmount(String(value))}>
-                {value.toLocaleString(lang === "ua" ? "uk-UA" : lang, { maximumFractionDigits: 2 })}
+                {value.toLocaleString(t.locale, { maximumFractionDigits: 2 })}
               </Button>
             ))}
           </div>

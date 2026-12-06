@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./heroFont.css";
 
 @theme {
   --color-page: #fdfdff;
@@ -35,6 +36,7 @@
   --color-action-primary: #090a12;
 
   --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-hero: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --radius-control: 0.5rem;
   --radius-card: 1rem;
