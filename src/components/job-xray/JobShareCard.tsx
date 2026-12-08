@@ -21,12 +21,12 @@ export function JobShareCard({ analysis, details, lang }: { analysis: JobAnalysi
 
   return (
     <>
-      <Button variant="secondary" aria-haspopup="dialog" className="self-start" onClick={(event) => {
+      <Button size="lg" aria-haspopup="dialog" className="min-h-14 w-full self-start px-6! text-base! tablet:w-auto" onClick={(event) => {
         event.currentTarget.focus()
         setOpen(true)
         trackJobXRayEvent("job_xray_card_preview_opened")
       }}>
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <svg aria-hidden="true" width="24" height="24" className="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="4" width="18" height="16" rx="3" />
           <circle cx="9" cy="9" r="1" />
           <path d="m4 17 5-4 3 2 4-5 5 4" />

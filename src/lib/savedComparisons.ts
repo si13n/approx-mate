@@ -2,11 +2,10 @@ import { readCompareSnapshot, type CompareDrafts } from "./compareDrafts"
 import { isRecord } from "./jobAnalysis"
 
 const prefix = "approxmate.savedComparison."
-export const maxComparisonNameLength = 80
 
 export interface SavedComparison {
   id: string
-  name: string
+  name?: string
   savedAt: number
   offers: CompareDrafts
 }
@@ -17,9 +16,8 @@ function readSavedComparison(id: string, raw: string): SavedComparison | undefin
     if (!isRecord(value)) return
     const { name, savedAt } = value
     const offers = readCompareSnapshot(value.offers)
-    if (offers && typeof name === "string" && name.trim() && name.length <= maxComparisonNameLength
-      && typeof savedAt === "number" && Number.isFinite(new Date(savedAt).getTime())) {
-      return { id, name, savedAt, offers }
+    if (offers && typeof savedAt === "number" && Number.isFinite(new Date(savedAt).getTime())) {
+      return { id, name: typeof name === "string" && name.trim() && name.length <= 80 ? name : undefined, savedAt, offers }
     }
   } catch {
     // Skip an unreadable entry without losing the other comparisons.
@@ -41,10 +39,10 @@ export function loadSavedComparisons(): SavedComparison[] | null {
   }
 }
 
-export function saveComparison(name: string, offers: CompareDrafts): boolean {
+export function saveComparison(offers: CompareDrafts): boolean {
   try {
     // Separate keys let tabs add or delete entries independently.
-    localStorage.setItem(prefix + crypto.randomUUID(), JSON.stringify({ name, offers, savedAt: Date.now() }))
+    localStorage.setItem(prefix + crypto.randomUUID(), JSON.stringify({ offers, savedAt: Date.now() }))
     return true
   } catch {
     return false

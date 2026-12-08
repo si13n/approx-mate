@@ -14,16 +14,14 @@ import {
 } from "../../lib/jobOfferHandoff"
 import { quotedSalaryAmounts } from "../../lib/jobSalaryAmounts"
 import { DEFAULT_PAID_DAYS_PER_MONTH, HOURS_PER_MONTH } from "../../lib/salaryPeriod"
-import type { OfferConditions } from "../../lib/offerConditions"
 import type { Lang } from "../../types"
 import { Button } from "../ui/Button"
 
 const field = "min-h-11 w-full min-w-0 rounded-control border border-border-subtle bg-surface px-3 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-primary"
 const label = "grid min-w-0 gap-1.5 text-sm font-medium"
 
-export function JobOfferConfirmation({ evidence, conditions, lang, replyOffer, onConfirm }: {
+export function JobOfferConfirmation({ evidence, lang, replyOffer, onConfirm }: {
   evidence: string[]
-  conditions: OfferConditions
   lang: Lang
   replyOffer?: ConfirmedJobOffer
   onConfirm: (offer: ConfirmedJobOffer | undefined) => void
@@ -58,7 +56,7 @@ export function JobOfferConfirmation({ evidence, conditions, lang, replyOffer, o
     const destination = button instanceof HTMLButtonElement && (button.value === "A" || button.value === "B")
       ? button.value
       : "calculator"
-    if (offer) setHandoffFailed(!openConfirmedJobOffer(offer, destination, conditions))
+    if (offer) setHandoffFailed(!openConfirmedJobOffer(offer, destination))
   }
 
   return (

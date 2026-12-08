@@ -6,7 +6,6 @@ import { AppShell } from "../components/AppShell"
 import { Footer } from "../components/Footer"
 import { Header } from "../components/Header"
 import { CompareOfferCard } from "../components/compare/CompareOfferCard"
-import { CompareConditions } from "../components/compare/CompareConditions"
 import { SavedComparisons } from "../components/compare/SavedComparisons"
 import { TaxProfileModal } from "../components/tax-profile/TaxProfileModal"
 import { Button } from "../components/ui/Button"
@@ -20,12 +19,11 @@ import { estimateComparisonOffer, type OfferCompensation } from "../lib/compareO
 import { formatRateDate, useExchangeRates } from "../lib/exchangeRates"
 import { fmt } from "../lib/formatting"
 import type { CompareSlot, ConfirmedJobOffer } from "../lib/jobOfferHandoff"
-import type { OfferConditions } from "../lib/offerConditions"
 import { useTaxProfile } from "../lib/useTaxProfile"
 
 export function ComparePage({ initialOffer, jobOffer }: {
   initialOffer?: OfferCompensation
-  jobOffer?: { offer: ConfirmedJobOffer; slot: CompareSlot; conditions?: OfferConditions }
+  jobOffer?: { offer: ConfirmedJobOffer; slot: CompareSlot }
 }) {
   const [lang, changeLanguage] = useLanguage(jobOffer?.offer.lang)
   const [offers, setOffers] = useState(() => {
@@ -36,9 +34,7 @@ export function ComparePage({ initialOffer, jobOffer }: {
       const blank = emptyOffer(contract)
       drafts[jobOffer?.slot ?? "A"] = {
         ...blank, amount: String(amount), currency, period, paidDaysPerMonth,
-        conditions: jobOffer?.conditions ?? blank.conditions,
       }
-      drafts.preferred = undefined
     }
     return drafts
   })
@@ -120,12 +116,6 @@ export function ComparePage({ initialOffer, jobOffer }: {
                 )}
               </section>
             </section>
-            <CompareConditions
-              offers={offers}
-              lang={lang}
-              onSave={(slot, conditions) => setOffers((current) => ({ ...current, [slot]: { ...current[slot], conditions } }))}
-              onPreference={(preferred) => setOffers((current) => ({ ...current, preferred }))}
-            />
             <div className="grid gap-4 tablet:grid-cols-2">
               <CompareOfferCard title={c.offerA} offer={offerA} estimate={estimateA} onChange={(offer) => updateOffer("A", offer)} t={t} c={c} />
               <CompareOfferCard title={c.offerB} offer={offerB} estimate={estimateB} onChange={(offer) => updateOffer("B", offer)} t={t} c={c} />
