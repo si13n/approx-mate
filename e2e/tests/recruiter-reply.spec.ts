@@ -26,8 +26,14 @@ test('clarifies missing pay and copies an edited draft after clipboard failure o
 
   await jobXRayPage.goto()
   await jobXRayPage.submitVacancy('Senior QA Engineer. UoP contract. Compensation is discussed with the recruiter.')
-  await page.getByText('Draft a reply', { exact: true }).click()
-  await page.getByRole('button', { name: 'Generate draft' }).click()
+  const recruiter = page.getByRole('region', { name: 'Questions for the recruiter' })
+  await expect(recruiter.getByRole('listitem')).toContainText(/pay range/i)
+  const reply = recruiter.locator('summary')
+  await expect(reply).toHaveText('Draft a reply')
+  await expect(recruiter.getByRole('button', { name: 'Generate draft' })).toBeHidden()
+  await reply.focus()
+  await page.keyboard.press('Enter')
+  await recruiter.getByRole('button', { name: 'Generate draft' }).click()
 
   const draft = page.getByRole('textbox', { name: 'Message to recruiter' })
   await expect(draft).toBeFocused()

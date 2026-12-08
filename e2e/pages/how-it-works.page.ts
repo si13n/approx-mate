@@ -9,7 +9,7 @@ export class HowItWorksPage extends BasePage {
     super(page)
     this.heading = page.getByRole('heading', {
       level: 1,
-      name: 'From offer to decision in minutes.',
+      name: 'How ApproxMate works',
     })
   }
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { jobResultCopy } from "../../i18n/jobResult"
 import { jobXRayCopy } from "../../i18n/jobXRay"
 import { jobDetailFields, type JobAnalysis, type JobDetails } from "../../lib/jobAnalysis"
@@ -15,14 +16,14 @@ function QuoteList({ items }: { items: string[] }) {
   )
 }
 
-export function JobResultOverview({ analysis, lang }: { analysis: JobAnalysis; lang: Lang }) {
+export function JobResultOverview({ analysis, lang, children }: { analysis: JobAnalysis; lang: Lang; children: ReactNode }) {
   const copy = jobResultCopy[lang]
   const score = scoreOffer(analysis)
   const summary = [...new Set([analysis.salary, analysis.contract, analysis.workMode, analysis.location]
     .flatMap((fact) => fact.status === "present" ? fact.evidence.slice(0, 1) : []))].slice(0, 3)
 
   return (
-    <div className="grid gap-3 tablet:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+    <div className="grid gap-3 tablet:grid-cols-3">
       <section className={panel} aria-labelledby="offer-score-heading">
         <h3 id="offer-score-heading" className={title}>{copy.score}</h3>
         <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
@@ -50,6 +51,7 @@ export function JobResultOverview({ analysis, lang }: { analysis: JobAnalysis; l
         <h3 id="offer-summary-heading" className={title}>{copy.summary}</h3>
         {summary.length > 0 ? <QuoteList items={summary} /> : <p className="mt-2 text-sm text-text-secondary">{copy.noSummary}</p>}
       </section>
+      {children}
     </div>
   )
 }
@@ -63,16 +65,6 @@ export function JobResultDetails({ analysis, details, lang }: { analysis: JobAna
   )
   const conflicts = [...new Set([...Object.values(facts), analysis.salary, analysis.contract, analysis.workMode, analysis.location]
     .flatMap((fact) => fact.status === "conflict" ? fact.evidence : []))]
-  const questions = [
-    ...(analysis.salary.status !== "present" || facts.salaryCurrencyPeriod.status !== "present" || facts.salaryBasis.status !== "present" ? [copy.questions.salary] : []),
-    ...(analysis.contract.status !== "present" ? [copy.questions.contract] : []),
-    ...(analysis.workMode.status !== "present" ? [copy.questions.workMode] : []),
-    ...(analysis.location.status !== "present" ? [copy.questions.location] : []),
-    ...(facts.workArrangement.status !== "present" && analysis.workMode.status === "present"
-      && !analysis.workMode.evidence.some((quote) => /\b(?:on.?site|stacjonarn\w*)\b/i.test(quote)) ? [copy.questions.workArrangement] : []),
-    ...(facts.hours.status !== "present" ? [copy.questions.hours] : []),
-    ...(facts.hiring.status !== "present" ? [copy.questions.hiring] : []),
-  ].slice(0, 5)
 
   return (
     <>
@@ -117,12 +109,6 @@ export function JobResultDetails({ analysis, details, lang }: { analysis: JobAna
           </section>
         )}
       </div>
-      {questions.length > 0 && (
-        <section className={panel} aria-labelledby="offer-questions-heading">
-          <h3 id="offer-questions-heading" className={title}>{copy.questionsTitle}</h3>
-          <QuoteList items={questions} />
-        </section>
-      )}
     </>
   )
 }

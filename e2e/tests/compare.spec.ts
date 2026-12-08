@@ -92,6 +92,8 @@ test('imports compensation into both slots without replacing the other on mobile
     await page.getByRole('combobox', { name: 'Amount type', exact: true }).selectOption('gross')
     await page.getByRole('button', { name: `Use as Offer ${slot}` }).click()
     await expect(page).toHaveURL(/\/compare$/)
+    const importedOffer = page.getByRole('group', { name: `Offer ${slot}` })
+    await expect(importedOffer.getByRole('spinbutton', { name: 'Gross amount' })).toHaveValue(amount.replace(',', ''))
   }
 
   await importOffer('A', '20,000')

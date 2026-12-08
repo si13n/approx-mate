@@ -11,7 +11,6 @@ interface JobXRayCopy {
   sample: string
   sampleNote: string
   result: string
-  gaps: string
   pasteText: string
   original: string
   offer: {
@@ -47,7 +46,6 @@ const en: JobXRayCopy = {
   sample: "Example result",
   sampleNote: "This sample illustrates how Job X-Ray can look.",
   result: "Vacancy analysis",
-  gaps: "Clarify with the recruiter",
   pasteText: "Use vacancy text instead",
   original: "View original offer",
   offer: {
@@ -101,7 +99,6 @@ const pl: JobXRayCopy = {
   sample: "Przykładowy wynik",
   sampleNote: "Tak może wyglądać wynik analizy Job X-Ray.",
   result: "Analiza oferty",
-  gaps: "Do wyjaśnienia z rekruterem",
   pasteText: "Użyj treści oferty",
   original: "Zobacz oryginalną ofertę",
   offer: {
@@ -155,7 +152,6 @@ const ua: JobXRayCopy = {
   sample: "Приклад результату",
   sampleNote: "Так може виглядати результат аналізу Job X-Ray.",
   result: "Аналіз вакансії",
-  gaps: "Уточнити у рекрутера",
   pasteText: "Використати текст вакансії",
   original: "Переглянути оригінал вакансії",
   offer: {
