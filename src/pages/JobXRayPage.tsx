@@ -63,22 +63,23 @@ export function JobXRayPage() {
         <section className="pt-8 desktop:pt-11" aria-labelledby="job-xray-heading">
           <PageHero id="job-xray-heading" title={t.jobXRayHeadline} shortTitle={t.jobXRayHeadlineShort} icon={jobIcon} tone="purple" />
           <form className="mt-5 desktop:mt-6" onSubmit={handleAnalyze}>
-            <div className="flex flex-col gap-2 rounded-2xl border border-border-subtle bg-surface p-2.5 focus-within:border-primary tablet:flex-row tablet:items-end desktop:p-3">
+            <div className="flex flex-col gap-2 rounded-2xl border border-border-subtle bg-surface p-2.5 focus-within:border-primary min-[640px]:flex-row min-[640px]:items-center desktop:p-3">
               <label className="sr-only" htmlFor="job-xray-source">{copy.placeholder}</label>
               <textarea
                 id="job-xray-source"
                 ref={sourceField}
-                rows={3}
+                rows={1}
                 maxLength={MAX_JOB_TEXT_LENGTH}
                 value={jobSource}
                 readOnly={pending}
+                onBlur={(event) => { event.currentTarget.scrollTop = 0 }}
                 onChange={(event) => {
                   setJobSource(event.target.value)
                   if (view.type === "error" || view.type === "result") setView({ type: "idle" })
                 }}
                 placeholder={copy.placeholder}
                 aria-describedby="job-xray-disclosure"
-                className="w-full min-w-0 flex-1 resize-y rounded-lg bg-transparent px-2 py-1 text-sm leading-5 text-text-primary outline-none placeholder:text-text-secondary desktop:text-[15px]"
+                className="h-11 w-full min-w-0 resize-none rounded-lg border-y-[12px] border-transparent bg-transparent px-2 text-base leading-5 text-text-primary outline-none placeholder:text-text-secondary min-[640px]:flex-1"
               />
               <Button type="submit" variant="dark" disabled={pending || !jobSource.trim()} className="shrink-0 self-end">
                 <span aria-hidden="true">✦</span>

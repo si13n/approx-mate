@@ -54,6 +54,8 @@ test('preserves the pasted vacancy through loading, failure, and retry on mobile
   })
 
   await jobXRayPage.goto()
+  await expect(jobXRayPage.vacancyInput).toHaveAttribute('rows', '1')
+  expect((await jobXRayPage.vacancyInput.boundingBox())?.height).toBe((await jobXRayPage.analyzeButton.boundingBox())?.height)
   await jobXRayPage.submitVacancy(vacancy)
   await expect(page.getByRole('status')).toHaveText('Analyzing the vacancy…')
   await expect(jobXRayPage.analyzeButton).toBeDisabled()
@@ -68,7 +70,7 @@ test('preserves the pasted vacancy through loading, failure, and retry on mobile
   await expect(page.getByText('Conflicting terms')).toBeVisible()
   await expect(page.getByText('14 000 PLN gross per month', { exact: true })).toBeVisible()
   await expect(page.getByText('18 000 PLN gross per month', { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Clarify with the recruiter' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: "Clarify with the recruiter" })).toHaveCount(0)
   await expect(page).toHaveURL(/\/job-xray$/)
   expect(postedInputs).toEqual([
     { input: { kind: 'text', value: vacancy } },
@@ -180,6 +182,22 @@ test('shows a grounded expanded result and its score breakdown on mobile', async
   await expect(page.getByRole('region', { name: 'Conditions to review' })).toContainText('On-call rotation')
   await expect(page.getByText('Confirm compensation')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const scoreBox = (await score.boundingBox())!
+  const overviewBox = (await page.getByRole('region', { name: 'At a glance', exact: true }).boundingBox())!
+  const shareBox = (await page.getByRole('button', { name: 'Create share card' }).boundingBox())!
+  expect(scoreBox.x).toBeLessThan(overviewBox.x)
+  expect(overviewBox.x).toBeLessThan(shareBox.x)
+  for (const box of [scoreBox, overviewBox]) {
+    expect(box.y).toBe(shareBox.y)
+    expect(box.height).toBe(shareBox.height)
+    expect(box.width).toBeCloseTo(shareBox.width, 0)
+  }
+  const source = (await jobXRayPage.vacancyInput.boundingBox())!
+  const analyze = (await jobXRayPage.analyzeButton.boundingBox())!
+  expect(source.y).toBe(analyze.y)
+  expect(source.height).toBe(analyze.height)
 })
 
 test('previews and downloads a private PNG on mobile with parameter-free events', async ({ page, jobXRayPage }) => {

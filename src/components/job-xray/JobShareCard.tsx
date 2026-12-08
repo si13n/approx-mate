@@ -21,18 +21,31 @@ export function JobShareCard({ analysis, details, lang }: { analysis: JobAnalysi
 
   return (
     <>
-      <Button size="lg" aria-haspopup="dialog" className="min-h-14 w-full self-start px-6! text-base! tablet:w-auto" onClick={(event) => {
-        event.currentTarget.focus()
-        setOpen(true)
-        trackJobXRayEvent("job_xray_card_preview_opened")
-      }}>
-        <svg aria-hidden="true" width="24" height="24" className="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="3" y="4" width="18" height="16" rx="3" />
-          <circle cx="9" cy="9" r="1" />
-          <path d="m4 17 5-4 3 2 4-5 5 4" />
-        </svg>
-        {copy.open}
-      </Button>
+      <button type="button" aria-haspopup="dialog"
+        className="group relative isolate flex min-h-36 min-w-0 flex-col items-start justify-between gap-4 overflow-hidden rounded-panel bg-linear-to-br from-action to-tertiary p-4 text-left text-content-inverse shadow-panel transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary tablet:p-5"
+        onClick={(event) => {
+          event.currentTarget.focus()
+          setOpen(true)
+          trackJobXRayEvent("job_xray_card_preview_opened")
+        }}>
+        <span aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full border border-white/20 ring-32 ring-white/5" />
+        <span aria-hidden="true" className="relative flex h-15 w-20 items-center justify-center">
+          <span className="absolute h-11 w-15 translate-x-2 -translate-y-1 rotate-12 rounded-xl border border-white/35 bg-white/10" />
+          <span className="relative grid h-12 w-16 -translate-x-1 -rotate-6 place-items-center rounded-xl border border-white/45 bg-white/15 shadow-md transition-transform group-hover:rotate-0">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <circle cx="9" cy="9" r="1" />
+              <path d="m4 17 5-4 3 2 4-5 5 4" />
+            </svg>
+          </span>
+        </span>
+        <span className="relative flex w-full items-center justify-between gap-3">
+          <span className="wrap-anywhere font-display text-base font-semibold tracking-tight">{copy.open}</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+            <path d="M5 12h14m-5-5 5 5-5 5" />
+          </svg>
+        </span>
+      </button>
       <Dialog open={open} onClose={() => setOpen(false)} titleId={titleId} descriptionId={descriptionId} className="min-[640px]:max-w-[544px]">
         <div lang={lang === "ua" ? "uk" : lang} className="p-4 min-[640px]:p-6">
           <div className="flex items-center justify-between gap-3">
