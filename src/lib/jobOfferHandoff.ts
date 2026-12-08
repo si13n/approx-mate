@@ -1,7 +1,6 @@
 import type { Currency, Lang, SalaryInputPeriod } from "../types"
 import type { OfferCompensation, OfferContract } from "./compareOffers"
 import { isRecord } from "./jobAnalysis"
-import { readOfferConditions, type OfferConditions } from "./offerConditions"
 
 export const jobOfferCurrencies = ["PLN", "EUR", "USD"] as const satisfies readonly Currency[]
 export const jobOfferPeriods = ["month", "year", "day", "hour"] as const satisfies readonly SalaryInputPeriod[]
@@ -54,10 +53,10 @@ export function readConfirmedJobOffer(value: unknown): ConfirmedJobOffer | undef
 
 type JobOfferDestination = "calculator" | CompareSlot
 
-export function openConfirmedJobOffer(offer: ConfirmedJobOffer, destination: JobOfferDestination, conditions?: OfferConditions): boolean {
+export function openConfirmedJobOffer(offer: ConfirmedJobOffer, destination: JobOfferDestination): boolean {
   if (offer.amountKind === "net" && destination !== "calculator") return false
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify({ offer, destination, conditions: destination === "calculator" ? undefined : conditions }))
+    sessionStorage.setItem(storageKey, JSON.stringify({ offer, destination }))
   } catch {
     return false
   }
@@ -65,7 +64,7 @@ export function openConfirmedJobOffer(offer: ConfirmedJobOffer, destination: Job
   return true
 }
 
-export function takeJobOffer(page: "calculator" | "compare"): { offer: ConfirmedJobOffer; destination: JobOfferDestination; conditions?: OfferConditions } | undefined {
+export function takeJobOffer(page: "calculator" | "compare"): { offer: ConfirmedJobOffer; destination: JobOfferDestination } | undefined {
   const url = new URL(window.location.href)
   if (url.searchParams.get("from") !== "job-xray") return
   url.searchParams.delete("from")
@@ -80,7 +79,7 @@ export function takeJobOffer(page: "calculator" | "compare"): { offer: Confirmed
     const offer = readConfirmedJobOffer(payload.offer)
     if (!offer || (destination !== "calculator" && destination !== "A" && destination !== "B")) return
     if (page === "calculator" ? destination !== "calculator" : destination === "calculator" || offer.amountKind === "net") return
-    return { offer, destination, conditions: page === "compare" ? readOfferConditions(payload.conditions) : undefined }
+    return { offer, destination }
   } catch {
     // Invalid or blocked session storage leaves the destination editable.
   }
