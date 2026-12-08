@@ -1,16 +1,18 @@
 import { PageHero } from "../components/PageHero"
 import { useLanguage } from "../lib/useLanguage"
 import compareIcon from "../assets/job-xray/compare.svg"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { AppShell } from "../components/AppShell"
 import { Footer } from "../components/Footer"
 import { Header } from "../components/Header"
 import { CompareOfferCard } from "../components/compare/CompareOfferCard"
 import { CompareConditions } from "../components/compare/CompareConditions"
+import { SavedComparisons } from "../components/compare/SavedComparisons"
 import { TaxProfileModal } from "../components/tax-profile/TaxProfileModal"
 import { Button } from "../components/ui/Button"
 import { CURRENT_TAX_YEAR } from "../config/tax"
 import { compareTranslations } from "../i18n/compare"
+import { savedComparisonsCopy } from "../i18n/savedComparisons"
 import { translations } from "../i18n/translations"
 import { trackTaxProfileOpen } from "../lib/analytics"
 import { emptyOffer, loadCompareDrafts, saveCompareDrafts, type OfferDraft } from "../lib/compareDrafts"
@@ -41,6 +43,7 @@ export function ComparePage({ initialOffer, jobOffer }: {
     return drafts
   })
   const { A: offerA, B: offerB } = offers
+  const summaryHeading = useRef<HTMLHeadingElement>(null)
   useEffect(() => saveCompareDrafts(offers), [offers])
   const updateOffer = (slot: CompareSlot, offer: OfferDraft) => setOffers((previous) => ({ ...previous, [slot]: offer }))
   const [taxProfileOpen, setTaxProfileOpen] = useState(false)
@@ -70,19 +73,24 @@ export function ComparePage({ initialOffer, jobOffer }: {
         <AppShell>
           <main className="grid w-full min-w-0 gap-6 desktop:px-6">
             <PageHero title={c.title} intro={c.intro} icon={compareIcon} tone="purple">
-              <Button variant="ghost" onClick={() => {
-                setTaxProfileOpen(true)
-                trackTaxProfileOpen()
-              }}>
-                {t.editTaxProfile}
-              </Button>
+              <div className="flex max-w-full shrink-0 flex-wrap items-center gap-x-2">
+                <a href="#saved-comparisons" className="inline-flex min-h-12 items-center rounded-control px-4 text-sm font-semibold text-action hover:bg-primary-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  {savedComparisonsCopy[lang].title}
+                </a>
+                <Button variant="ghost" onClick={() => {
+                  setTaxProfileOpen(true)
+                  trackTaxProfileOpen()
+                }}>
+                  {t.editTaxProfile}
+                </Button>
+              </div>
             </PageHero>
             <div className="text-xs leading-5 text-text-secondary">
               <p>{t.taxRulesYear(CURRENT_TAX_YEAR)} · {effectiveDate ? `${t.nbpRates} · ${formatRateDate(effectiveDate, t.locale)}` : t.fallbackRates}</p>
               <p>{c.assumptions}</p>
             </div>
             <section aria-labelledby="comparison-summary" className="grid gap-3 rounded-panel border border-border-subtle bg-surface p-4 shadow-panel tablet:p-6">
-              <h2 id="comparison-summary" className="text-sm font-semibold text-text-primary">{c.annualTakeHome}</h2>
+              <h2 ref={summaryHeading} id="comparison-summary" tabIndex={-1} className="text-sm font-semibold text-text-primary">{c.annualTakeHome}</h2>
               <dl className="grid grid-cols-2 gap-3">
                 {[
                   { title: c.offerA, contract: offerA.contract, result: estimateA },
@@ -122,6 +130,10 @@ export function ComparePage({ initialOffer, jobOffer }: {
               <CompareOfferCard title={c.offerA} offer={offerA} estimate={estimateA} onChange={(offer) => updateOffer("A", offer)} t={t} c={c} />
               <CompareOfferCard title={c.offerB} offer={offerB} estimate={estimateB} onChange={(offer) => updateOffer("B", offer)} t={t} c={c} />
             </div>
+            <SavedComparisons lang={lang} offers={offers} canSave={delta !== null} onOpen={(saved) => {
+              setOffers(saved)
+              requestAnimationFrame(() => summaryHeading.current?.focus())
+            }} />
           </main>
         </AppShell>
         <Footer t={t} />

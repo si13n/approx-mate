@@ -11,7 +11,7 @@ export interface OfferDraft extends Omit<OfferCompensation, "amount"> {
   conditions: OfferConditions
 }
 
-interface CompareDrafts extends Record<CompareSlot, OfferDraft> {
+export interface CompareDrafts extends Record<CompareSlot, OfferDraft> {
   preferred?: CompareSlot
 }
 
@@ -33,6 +33,21 @@ function readDraft(value: unknown): OfferDraft | undefined {
   }
 }
 
+function readDrafts(value: unknown): Partial<CompareDrafts> {
+  if (!isRecord(value)) return {}
+  const { preferred } = value
+  return {
+    A: readDraft(value.A),
+    B: readDraft(value.B),
+    preferred: preferred === "A" || preferred === "B" ? preferred : undefined,
+  }
+}
+
+export function readCompareSnapshot(value: unknown): CompareDrafts | undefined {
+  const { A, B, preferred } = readDrafts(value)
+  if (A && B) return { A, B, preferred }
+}
+
 export function loadCompareDrafts(): CompareDrafts {
   let stored: unknown
   try {
@@ -40,13 +55,8 @@ export function loadCompareDrafts(): CompareDrafts {
   } catch {
     // Comparison can still run with in-memory drafts.
   }
-  const drafts = isRecord(stored) ? stored : {}
-  const { preferred } = drafts
-  return {
-    A: readDraft(drafts.A) ?? emptyOffer("B2B"),
-    B: readDraft(drafts.B) ?? emptyOffer("UoP"),
-    preferred: preferred === "A" || preferred === "B" ? preferred : undefined,
-  }
+  const { A, B, preferred } = readDrafts(stored)
+  return { A: A ?? emptyOffer("B2B"), B: B ?? emptyOffer("UoP"), preferred }
 }
 
 export function saveCompareDrafts(drafts: CompareDrafts) {
