@@ -12,7 +12,7 @@ Production: [approxmate.me](https://approxmate.me)
 - Editable tax profile: ryczałt rate, ZUS profile, KUP, and PPK.
 - Dated NBP exchange rates, with a label when built-in rates are used.
 - Annual take-home comparison for two B2B or UoP offers, with paid leave and unbilled B2B days.
-- Comparisons can be saved in one click, reopened, and deleted in the same browser. New entries are labelled with the two offer amounts, currencies, and pay periods. Reopened estimates use the current tax profile, rules and exchange rates.
+- Comparisons can be saved in one click, reopened, and deleted in the same browser. New entries are labelled with the two offer amounts, currencies, and pay periods. Reopened estimates use the current tax profile, rules and exchange rates. Download the saved offer inputs as JSON from Saved comparisons. See [Saved comparison data](./docs/SAVED_COMPARISONS.md) for the file format and planned private sync.
 - Recruiter message generator.
 - EN, PL, and UA interfaces.
 - Tax profile saved locally in the browser.

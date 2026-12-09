@@ -1,0 +1,29 @@
+# Saved comparison data
+
+## Browser storage and export
+
+Compare keeps the current draft in session storage. Saving creates a separate snapshot in local storage. Saved comparisons stay available in the same browser until the user deletes them or browser storage is cleared. Opening a snapshot recalculates pay with the active tax rules, tax profile and exchange rates.
+
+**Download JSON** creates `approxmate-comparisons.json` in the browser. The file contains salary and rate inputs. Downloaded copies remain on the user's device until removed there.
+
+- The root has `version: 1` and a `comparisons` array in newest-first order.
+- Each entry has `id`, `savedAt` (Unix milliseconds), `offers.A`, `offers.B` and an optional `name` for older snapshots.
+- Each offer contains the input amount, currency, period, contract, paid days per month, paid leave and unbilled days.
+- The export covers saved snapshots. Drafts, tax profiles, computed estimates, vacancy analyses, CVs and removed fields from older snapshots stay outside the file. The export sends no network request.
+
+## Proposed private sync
+
+The first synced entity will be the same comparison snapshot. The Calculator, Compare and Job X-Ray remain available to anonymous visitors. The account work covers identity and private comparison history. Other personal data and modules can be evaluated separately.
+
+| Area | Acceptance criteria for private sync |
+| --- | --- |
+| Identity | Use a maintained OpenID Connect integration. Identify an account by the verified issuer and subject. The Worker uses an expiring session cookie with `Secure`, `HttpOnly` and explicit `SameSite`. Expiry and sign-out revoke access. Final provider and deployment configuration are chosen and tested before enabling sign-in. |
+| Ownership | Derive the owner from the authenticated session on every request. Scope list, read, write, export and delete to that account and protect state-changing requests against CSRF. Assert ownership and cache isolation with two accounts in integration tests. |
+| Import | Signing in leaves browser entries local. Offer an explicit import step that previews the number of comparisons and names the destination account. Validate the snapshot shape and version, preserve local entries on failure and make retries idempotent per account and source ID. Cross-device settings and drafts stay local. |
+| Retention and deletion | Keep synced comparisons until the user deletes a comparison or the account. Account deletion revokes sessions and removes all owned comparisons from active storage. Verify that a later restore cannot republish deleted records. |
+| Export | Offer an authenticated export of that account's comparisons using the same versioned snapshot format. Check that session identifiers, other accounts' data and analytics are excluded. |
+| Backups and rollout | Cloudflare D1 is the storage candidate. Its point-in-time recovery window depends on the Workers plan. Verify the enabled plan, document the exact recovery period, rehearse deletion and restore, and publish the user-facing retention terms before enabling cloud writes. |
+
+Implementation sequence: build the local import preview and validation, then add optional session handling and the private comparison store, followed by verified account export and deletion before launch. Keep credentials and database bindings separate across development, preview and production.
+
+References: [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [Cloudflare D1 backups](https://developers.cloudflare.com/d1/reference/time-travel/).

@@ -4,7 +4,7 @@ import { htmlLanguage } from "../../i18n/site"
 import { translations, type Translation } from "../../i18n/translations"
 import type { CompareDrafts, OfferDraft } from "../../lib/compareDrafts"
 import {
-  deleteComparison, isComparisonStorageEvent, loadSavedComparisons, saveComparison, type SavedComparison,
+  deleteComparison, downloadSavedComparisons, isComparisonStorageEvent, loadSavedComparisons, saveComparison, type SavedComparison,
 } from "../../lib/savedComparisons"
 import type { Lang } from "../../types"
 import { Button } from "../ui/Button"
@@ -24,7 +24,8 @@ export function SavedComparisons({ lang, offers, canSave, onOpen }: {
   const [entries, setEntries] = useState(loadSavedComparisons)
   const [removal, setRemoval] = useState<{ id: string; name: string }>()
   const [deleteFailed, setDeleteFailed] = useState(false)
-  const [status, setStatus] = useState<"saved" | "opened" | "removed" | "saveFailed">()
+  const [status, setStatus] = useState<"saved" | "opened" | "removed" | "saveFailed" | "exportStarted" | "exportFailed">()
+  const exportHintId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const titleId = "saved-comparisons"
   const dialogTitleId = useId()
@@ -48,6 +49,22 @@ export function SavedComparisons({ lang, offers, canSave, onOpen }: {
     }
     setEntries(loadSavedComparisons())
     setStatus("saved")
+  }
+
+  function exportComparisons() {
+    // Read the latest list in case another tab just added or removed an entry.
+    const current = loadSavedComparisons()
+    if (!current?.length) {
+      setEntries(current)
+      setStatus("exportFailed")
+      return
+    }
+    try {
+      downloadSavedComparisons(current)
+      setStatus("exportStarted")
+    } catch {
+      setStatus("exportFailed")
+    }
   }
 
   function remove(id: SavedComparison["id"]) {
@@ -99,7 +116,13 @@ export function SavedComparisons({ lang, offers, canSave, onOpen }: {
           })}
         </ul>
       )}
-      <p role="status" className={status ? `mt-3 text-sm ${status === "saveFailed" ? "text-danger" : "text-text-secondary"}` : "sr-only"}>
+      {!!entries?.length && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p id={exportHintId} className="text-sm text-text-secondary">{copy.exportHint}</p>
+          <Button size="lg" variant="secondary" aria-describedby={exportHintId} onClick={exportComparisons}>{copy.exportJson}</Button>
+        </div>
+      )}
+      <p role="status" className={status ? `mt-3 text-sm ${status === "saveFailed" || status === "exportFailed" ? "text-danger" : "text-text-secondary"}` : "sr-only"}>
         {status && copy[status]}
       </p>
       {removal && (
