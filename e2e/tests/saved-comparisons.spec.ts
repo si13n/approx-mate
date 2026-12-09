@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '../fixtures/app.fixture'
 
 test('saves in one action and restores separate comparisons in a new tab', async ({ page, context }) => {
@@ -5,6 +6,7 @@ test('saves in one action and restores separate comparisons in a new tab', async
   const saved = page.getByRole('region', { name: 'Saved comparisons' })
   const save = saved.getByRole('button', { name: 'Save comparison' })
   await expect(save).toBeDisabled()
+  await expect(saved.getByRole('button', { name: 'Download JSON' })).toHaveCount(0)
   await expect(saved).toContainText('No saved comparisons yet.')
 
   const offerA = page.getByRole('group', { name: 'Offer A' })
@@ -24,6 +26,26 @@ test('saves in one action and restores separate comparisons in a new tab', async
   await amountA.fill('500')
   await save.click()
   await expect(saved.getByRole('listitem')).toHaveCount(2)
+  await amountA.fill('900')
+  const downloadButton = saved.getByRole('button', { name: 'Download JSON' })
+  await downloadButton.focus()
+  const downloaded = page.waitForEvent('download')
+  await page.keyboard.press('Enter')
+  const file = await downloaded
+  expect(file.suggestedFilename()).toBe('approxmate-comparisons.json')
+  const payload = JSON.parse(await readFile(await file.path(), 'utf8'))
+  expect(payload).toEqual({
+    version: 1,
+    comparisons: [500, 400].map((amount) => ({
+      id: expect.any(String),
+      savedAt: expect.any(Number),
+      offers: {
+        A: { amount: String(amount), currency: 'EUR', period: 'day', contract: 'B2B', paidDaysPerMonth: 20, paidLeave: '', unbilledDays: '0' },
+        B: { amount: '17000', currency: 'PLN', period: 'month', contract: 'UoP', paidDaysPerMonth: 20, paidLeave: '', unbilledDays: '0' },
+      },
+    })),
+  })
+  await expect(downloadButton).toBeFocused()
 
   await page.close()
   const reopened = await context.newPage()
@@ -58,6 +80,7 @@ test('keeps comparisons saved with a custom name before one-click saving', async
   await page.addInitScript(() => {
     const offer = { amount: '17000', currency: 'PLN', contract: 'UoP', period: 'month', paidDaysPerMonth: 20,
       paidLeave: '', unbilledDays: '0', conditions: { workMode: 'Remote' } }
+    localStorage.setItem('approxmate.savedComparison.damaged', '{')
     localStorage.setItem('approxmate.savedComparison.legacy', JSON.stringify({
       name: 'Earlier shortlist', savedAt: Date.now(), offers: { A: offer, B: { ...offer, amount: '20000' }, preferred: 'B' },
     }))
@@ -67,6 +90,14 @@ test('keeps comparisons saved with a custom name before one-click saving', async
   await expect(page.getByRole('group', { name: 'Offer A' }).getByRole('spinbutton', { name: 'Gross amount' })).toHaveValue('17000')
   await expect(page.getByRole('group', { name: 'Offer B' }).getByRole('spinbutton', { name: 'Gross amount' })).toHaveValue('20000')
   await expect(page.getByRole('heading', { name: 'Working conditions' })).toHaveCount(0)
+  const downloaded = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download JSON' }).click()
+  const file = await downloaded
+  const { comparisons } = JSON.parse(await readFile(await file.path(), 'utf8'))
+  expect(comparisons).toHaveLength(1)
+  expect(comparisons[0].name).toBe('Earlier shortlist')
+  expect(comparisons[0]).not.toHaveProperty('preferred')
+  expect(comparisons[0].offers.A).not.toHaveProperty('conditions')
 })
 
 test('reports a storage write failure without adding a saved comparison', async ({ page }) => {
@@ -87,9 +118,23 @@ test('reports a storage write failure without adding a saved comparison', async 
   await expect(page.getByText('No saved comparisons yet.')).toBeVisible()
 })
 
+test('leaves saved comparisons available when creating the download fails', async ({ page }) => {
+  await page.addInitScript(() => {
+    URL.createObjectURL = () => { throw new Error('Object URLs unavailable') }
+  })
+  await page.goto('/compare')
+  await page.getByRole('spinbutton', { name: 'Invoice amount excl. VAT' }).fill('20000')
+  await page.getByRole('spinbutton', { name: 'Gross amount' }).fill('17000')
+  const saved = page.getByRole('region', { name: 'Saved comparisons' })
+  await saved.getByRole('button', { name: 'Save comparison' }).click()
+  await saved.getByRole('button', { name: 'Download JSON' }).click()
+  await expect(saved.getByRole('status')).toContainText('Couldn’t download the comparisons.')
+  await expect(saved.getByRole('listitem')).toHaveCount(1)
+})
+
 for (const locale of [
-  { code: 'pl', htmlLang: 'pl', title: 'Zapisane porównania', save: 'Zapisz porównanie', period: 'miesiąc', invoice: 'Kwota faktury bez VAT', gross: 'Kwota brutto', remove: 'Usuń' },
-  { code: 'ua', htmlLang: 'uk', title: 'Збережені порівняння', save: 'Зберегти порівняння', period: 'місяць', invoice: 'Сума інвойсу без ПДВ', gross: 'Сума брутто', remove: 'Видалити' },
+  { code: 'pl', htmlLang: 'pl', title: 'Zapisane porównania', save: 'Zapisz porównanie', period: 'miesiąc', invoice: 'Kwota faktury bez VAT', gross: 'Kwota brutto', download: 'Pobierz JSON', remove: 'Usuń' },
+  { code: 'ua', htmlLang: 'uk', title: 'Збережені порівняння', save: 'Зберегти порівняння', period: 'місяць', invoice: 'Сума інвойсу без ПДВ', gross: 'Сума брутто', download: 'Завантажити JSON', remove: 'Видалити' },
 ]) {
   test(`fits saving and deleting in ${locale.code} at 320px`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 844 })
@@ -100,6 +145,7 @@ for (const locale of [
     await page.getByRole('button', { name: locale.save }).click()
     const saved = page.getByRole('region', { name: locale.title })
     await expect(saved.getByRole('listitem')).toHaveCount(1)
+    await expect(saved.getByRole('button', { name: locale.download })).toBeVisible()
     await expect(saved.getByText(new RegExp(`PLN/${locale.period} vs .*PLN/${locale.period}`))).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
     await saved.getByRole('button', { name: new RegExp(`^${locale.remove}:`) }).click()

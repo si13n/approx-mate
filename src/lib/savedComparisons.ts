@@ -49,6 +49,23 @@ export function saveComparison(offers: CompareDrafts): boolean {
   }
 }
 
+export function downloadSavedComparisons(comparisons: readonly SavedComparison[]) {
+  const file = new Blob([JSON.stringify({ version: 1, comparisons }, null, 2)], { type: "application/json" })
+  const url = URL.createObjectURL(file)
+  const link = document.createElement("a")
+  link.href = url
+  link.download = "approxmate-comparisons.json"
+  link.hidden = true
+  try {
+    document.body.appendChild(link)
+    link.click()
+  } finally {
+    link.remove()
+    // Let the browser consume the object URL before releasing it.
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
+  }
+}
+
 export function deleteComparison(id: string): boolean {
   try {
     localStorage.removeItem(prefix + id)
