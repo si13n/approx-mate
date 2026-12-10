@@ -1,31 +1,62 @@
 const sessionCookie = "__Host-approxmate-session"
-const clearSessionCookie = `${sessionCookie}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`
+const sessionLifetimeSeconds = 7 * 24 * 60 * 60
 
-function readSessionToken(request: Request): string | undefined {
+export function accountCookie(name: string, value: string, maxAge: number) {
+  return `${name}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=Lax`
+}
+
+export function readAccountToken(request: Request, name: string): string | undefined {
   const cookies = request.headers.get("Cookie")?.split(";") ?? []
-  const matches = cookies.map(cookie => cookie.trim()).filter(cookie => cookie.startsWith(`${sessionCookie}=`))
+  const matches = cookies.map(cookie => cookie.trim()).filter(cookie => cookie.startsWith(`${name}=`))
   if (matches.length !== 1) return
-  const token = matches[0].slice(sessionCookie.length + 1)
+  const token = matches[0].slice(name.length + 1)
   return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : undefined
 }
 
-async function tokenHash(token: string): Promise<string> {
+export async function accountTokenHash(token: string): Promise<string> {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))
   return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("")
 }
 
+export function randomAccountToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+}
+
+export async function createAccountSession(request: Request, database: Pick<D1Database, "prepare" | "batch">, identity: {
+  issuer: string
+  subject: string
+}): Promise<string> {
+  const { issuer, subject } = identity
+  const token = randomAccountToken()
+  const previous = readAccountToken(request, sessionCookie)
+  const statements = [
+    database.prepare("INSERT INTO accounts (id, issuer, subject) VALUES (?, ?, ?) ON CONFLICT (issuer, subject) DO NOTHING")
+      .bind(crypto.randomUUID(), issuer, subject),
+    database.prepare(
+      "INSERT INTO account_sessions (token_hash, account_id, expires_at) SELECT ?, id, ? FROM accounts WHERE issuer = ? AND subject = ?",
+    ).bind(await accountTokenHash(token), Date.now() + sessionLifetimeSeconds * 1000, issuer, subject),
+  ]
+  if (previous) {
+    statements.push(database.prepare("DELETE FROM account_sessions WHERE token_hash = ?").bind(await accountTokenHash(previous)))
+  }
+  await database.batch(statements)
+  return accountCookie(sessionCookie, token, sessionLifetimeSeconds)
+}
+
 export async function getSessionAccountId(request: Request, database: Pick<D1Database, "prepare">): Promise<string | undefined> {
-  const token = readSessionToken(request)
+  const token = readAccountToken(request, sessionCookie)
   if (!token) return
   const row = await database.prepare(
     "SELECT account_id FROM account_sessions WHERE token_hash = ? AND expires_at > ?",
-  ).bind(await tokenHash(token), Date.now()).first<{ account_id: string }>()
+  ).bind(await accountTokenHash(token), Date.now()).first<{ account_id: string }>()
   return row?.account_id
 }
 
-function accountJson(status: string, code = 200, extraHeaders?: HeadersInit): Response {
+export function accountJson(status: string, code = 200, extraHeaders?: HeadersInit): Response {
   const headers = new Headers(extraHeaders)
   headers.set("Cache-Control", "private, no-store")
+  headers.set("Referrer-Policy", "no-referrer")
   headers.set("Vary", "Cookie")
   return Response.json({ status }, { status: code, headers })
 }
@@ -41,12 +72,12 @@ export async function getAccountSessionResponse(request: Request, database?: Pic
 
   try {
     if (logout) {
-      const token = readSessionToken(request)
+      const token = readAccountToken(request, sessionCookie)
       if (token) {
         await database.prepare("DELETE FROM account_sessions WHERE token_hash = ?")
-          .bind(await tokenHash(token)).run()
+          .bind(await accountTokenHash(token)).run()
       }
-      return accountJson("signed-out", 200, { "Set-Cookie": clearSessionCookie })
+      return accountJson("signed-out", 200, { "Set-Cookie": accountCookie(sessionCookie, "", 0) })
     }
 
     const accountId = await getSessionAccountId(request, database)

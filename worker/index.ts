@@ -1,4 +1,5 @@
 import { getAccountSessionResponse } from "./accountSessions"
+import { getGoogleSignInResponse, googleCallbackPath, googleStartPath, type GoogleAccountEnv } from "./googleSignIn"
 import { getCvMatchResponse } from "./cvMatch"
 import { getJobAnalysisResponse } from "./jobAnalysis"
 import { getExchangeRatesResponse } from "./exchangeRates"
@@ -15,6 +16,10 @@ export default {
         `https://approxmate.me${url.pathname}${url.search}`,
         301,
       )
+    }
+
+    if (url.pathname === googleStartPath || url.pathname === googleCallbackPath) {
+      return getGoogleSignInResponse(request, env)
     }
 
     if (url.pathname === "/api/account/session" || url.pathname === "/api/account/logout") {
@@ -38,4 +43,4 @@ export default {
 
     return env.ASSETS.fetch(request)
   },
-} satisfies ExportedHandler<Env & JobAnalysisEnv & { ACCOUNT_DB?: D1Database }>
+} satisfies ExportedHandler<Env & JobAnalysisEnv & GoogleAccountEnv>

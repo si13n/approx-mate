@@ -22,6 +22,7 @@
     "eval:job-xray": "vitest run --config eval/job-xray/vitest.config.ts"
   },
   "dependencies": {
+    "openid-client": "^6.9.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
