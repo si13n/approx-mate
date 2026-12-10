@@ -26,6 +26,6 @@ The first synced entity will be the same comparison snapshot. The Calculator, Co
 | Export | Offer an authenticated export of that account's comparisons using the same versioned snapshot format. Check that session identifiers, other accounts' data and analytics are excluded. |
 | Backups and rollout | Cloudflare D1 is the selected storage. Its point-in-time recovery window depends on the Workers plan. Verify the enabled plan, document the exact recovery period, rehearse deletion and restore, and publish the user-facing retention terms before enabling cloud writes. |
 
-Implementation sequence: connect Google sign-in in staging, then build the private comparison store, followed by verified account export and deletion before launch. Keep credentials and database bindings separate across development, preview and production.
+Implementation sequence: validate the Google flow with staging credentials and build the sign-in entry, then build the private comparison store, followed by verified account export and deletion before launch. Keep credentials and database bindings separate across development, preview and production.
 
 References: [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [Cloudflare D1 backups](https://developers.cloudflare.com/d1/reference/time-travel/).
