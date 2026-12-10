@@ -32,6 +32,8 @@ for (const copy of locales) {
     await expect(page.getByRole('button', { name: copy.nav })).toBeVisible()
     await expect(page.getByRole('link', { name: copy.feedback })).toBeVisible()
 
+    await page.goto('/calculator')
+    await expect(heading).toHaveText(copy.code === 'pl' ? 'Kalkulator' : 'Калькулятор')
     await page.goto('/compare')
     await expect(heading).toHaveText(copy.compare)
     await expect(page.getByRole('button', { name: copy.tax })).toBeVisible()
@@ -62,16 +64,36 @@ test('takes a decimal comma in the Polish calculator', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Oferowane brutto 200,50\s+PLN/ })).toBeVisible()
 })
 
-for (const [width, expected] of [[390, '32px'], [1440, '48px']] as const) {
-  test(`shares the hero typography and icon placement at ${width}px`, async ({ page }) => {
+for (const width of [320, 390, 768, 1440, 1680]) {
+  test(`aligns the five page layouts and hero metrics at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
-    for (const path of ['/compare', '/job-xray', '/how-it-works', '/about']) {
+    let reference: { x: number; y: number; width: number } | undefined
+    for (const path of ['/calculator', '/compare', '/job-xray', '/how-it-works', '/about']) {
       await page.goto(path)
-      const heading = page.getByRole('heading', { level: 1 })
-      await expect(heading).toHaveCSS('font-size', expected)
+      const main = page.getByRole('main')
+      const heading = main.getByRole('heading', { level: 1 })
+      const hero = main.locator(':scope > :first-child')
+      const next = main.locator(':scope > :nth-child(2)')
+      await expect(heading).toBeVisible()
+      await expect(heading).toHaveCSS('font-size', width >= 1200 ? '48px' : '32px')
       await expect(heading).toHaveCSS('font-weight', '600')
       await expect(heading).toHaveCSS('font-family', /Manrope/)
-      expect(await heading.evaluate((element) => element.parentElement?.previousElementSibling?.querySelector('img')?.complete)).toBe(true)
+      await expect(hero).toHaveCSS('column-gap', '12px')
+      const icon = hero.locator('img')
+      await expect(icon).toHaveJSProperty('complete', true)
+      const iconSize = width >= 1200 ? 56 : 44
+      const box = (await hero.boundingBox())!
+      expect(await icon.locator('..').boundingBox()).toMatchObject({ x: box.x, y: box.y, width: iconSize, height: iconSize })
+      const subsequent = (await next.boundingBox())!
+      const geometry = { x: box.x, y: box.y, width: box.width }
+      reference ??= geometry
+      expect(geometry, path).toEqual(reference)
+      expect(subsequent.x, path).toBe(box.x)
+      expect(subsequent.width, path).toBeLessThanOrEqual(box.width)
+      const firstContent = path === '/about' || path === '/how-it-works' ? main.locator(':scope > section').first() : next
+      expect(await firstContent.boundingBox(), path).toMatchObject({ x: box.x, width: box.width })
+      if (width >= 1200) expect(box.height, path).toBe(iconSize)
+      expect(subsequent.y - (box.y + box.height), path).toBeCloseTo(16, 0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     }
   })

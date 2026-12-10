@@ -1,3 +1,4 @@
+import { AppShell } from "../components/AppShell"
 import { PageHero } from "../components/PageHero"
 import jobIcon from "../assets/recommendations/job-xray.svg"
 import { useRef, useState, type FormEvent } from "react"
@@ -50,7 +51,7 @@ export function JobXRayPage() {
   }
 
   return (
-    <div data-dialog-background className="xray-page flex min-h-screen flex-col bg-page pb-[25px] text-content desktop:pb-[46px]" lang={lang === "ua" ? "uk" : lang}>
+    <div data-dialog-background className="xray-page flex min-h-screen flex-col bg-page text-content" lang={lang === "ua" ? "uk" : lang}>
       <Header
         lang={lang}
         t={t}
@@ -59,47 +60,45 @@ export function JobXRayPage() {
         onLanguageChange={changeLanguage}
       />
 
-      <main className="mx-auto w-[calc(100%-48px)] max-w-[1296px] flex-1 desktop:w-[calc(100%-144px)] desktop:px-6">
-        <section className="pt-8 desktop:pt-11" aria-labelledby="job-xray-heading">
-          <PageHero id="job-xray-heading" title={t.jobXRayHeadline} shortTitle={t.jobXRayHeadlineShort} icon={jobIcon} tone="purple" />
-          <form className="mt-5 desktop:mt-6" onSubmit={handleAnalyze}>
-            <div className="flex flex-col gap-2 rounded-2xl border border-border-subtle bg-surface p-2.5 focus-within:border-primary min-[640px]:flex-row min-[640px]:items-center desktop:p-3">
-              <label className="sr-only" htmlFor="job-xray-source">{copy.placeholder}</label>
-              <textarea
-                id="job-xray-source"
-                ref={sourceField}
-                rows={1}
-                maxLength={MAX_JOB_TEXT_LENGTH}
-                value={jobSource}
-                readOnly={pending}
-                onBlur={(event) => { event.currentTarget.scrollTop = 0 }}
-                onChange={(event) => {
-                  setJobSource(event.target.value)
-                  if (view.type === "error" || view.type === "result") setView({ type: "idle" })
-                }}
-                placeholder={copy.placeholder}
-                aria-describedby="job-xray-disclosure"
-                className="h-11 w-full min-w-0 resize-none rounded-lg border-y-[12px] border-transparent bg-transparent px-2 text-base leading-5 text-text-primary outline-none placeholder:text-text-secondary min-[640px]:flex-1"
-              />
-              <Button type="submit" variant="dark" disabled={pending || !jobSource.trim()} className="shrink-0 self-end">
-                <span aria-hidden="true">✦</span>
-                {view.type === "error" ? copy.retry : t.analyzeOffer}
+      <AppShell>
+        <PageHero id="job-xray-heading" title={t.jobXRayHeadline} shortTitle={t.jobXRayHeadlineShort} icon={jobIcon} tone="purple" />
+        <form aria-labelledby="job-xray-heading" onSubmit={handleAnalyze}>
+          <div className="flex flex-col gap-2 rounded-2xl border border-border-subtle bg-surface p-2.5 focus-within:border-primary min-[640px]:flex-row min-[640px]:items-center desktop:p-3">
+            <label className="sr-only" htmlFor="job-xray-source">{copy.placeholder}</label>
+            <textarea
+              id="job-xray-source"
+              ref={sourceField}
+              rows={1}
+              maxLength={MAX_JOB_TEXT_LENGTH}
+              value={jobSource}
+              readOnly={pending}
+              onBlur={(event) => { event.currentTarget.scrollTop = 0 }}
+              onChange={(event) => {
+                setJobSource(event.target.value)
+                if (view.type === "error" || view.type === "result") setView({ type: "idle" })
+              }}
+              placeholder={copy.placeholder}
+              aria-describedby="job-xray-disclosure"
+              className="h-11 w-full min-w-0 resize-none rounded-lg border-y-[12px] border-transparent bg-transparent px-2 text-base leading-5 text-text-primary outline-none placeholder:text-text-secondary min-[640px]:flex-1"
+            />
+            <Button type="submit" variant="dark" disabled={pending || !jobSource.trim()} className="shrink-0 self-end">
+              <span aria-hidden="true">✦</span>
+              {view.type === "error" ? copy.retry : t.analyzeOffer}
+            </Button>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+            <p id="job-xray-disclosure" className="text-xs leading-5 text-text-secondary">{copy.disclosure}</p>
+            {(view.type === "idle" || view.type === "error" || sample) && (
+              <Button variant="ghost" onClick={() => setView({ type: sample ? "idle" : "sample" })} className="-ml-4 tablet:ml-0">
+                {sample ? copy.hideSample : copy.showSample}
               </Button>
-            </div>
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-              <p id="job-xray-disclosure" className="text-xs leading-5 text-text-secondary">{copy.disclosure}</p>
-              {(view.type === "idle" || view.type === "error" || sample) && (
-                <Button variant="ghost" onClick={() => setView({ type: sample ? "idle" : "sample" })} className="-ml-4 tablet:ml-0">
-                  {sample ? copy.hideSample : copy.showSample}
-                </Button>
-              )}
-            </div>
-          </form>
-        </section>
+            )}
+          </div>
+        </form>
 
-        {pending && <p className="mt-4 text-sm text-text-secondary" role="status">{copy.loading}</p>}
+        {pending && <p className="text-sm text-text-secondary" role="status">{copy.loading}</p>}
         {view.type === "error" && (
-          <div className="mt-4">
+          <div>
             <p className="text-sm text-danger" role="alert">{copy.errors[view.error]}</p>
             {pasteFallback && (
               <div className="mt-1 flex flex-wrap items-center gap-x-3">
@@ -119,7 +118,7 @@ export function JobXRayPage() {
           </div>
         )}
         {sample && (
-          <div className="mt-4">
+          <div>
             <p className="text-sm font-semibold">{copy.sample}</p>
             <p className="text-xs text-text-secondary">{copy.sampleNote}</p>
             <JobXRayPreview lang={lang} />
@@ -128,7 +127,7 @@ export function JobXRayPage() {
         {view.type === "result" && <JobXRayResult analysis={view.analysis} sourceUrl={view.sourceUrl} lang={lang} />}
 
         <RecommendedNext page="job-xray" lang={lang} />
-      </main>
+      </AppShell>
 
       <Footer t={t} />
     </div>
