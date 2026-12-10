@@ -37,7 +37,7 @@ interface CalculatorWorkspaceProps {
 
 export function CalculatorWorkspace(props: CalculatorWorkspaceProps) {
   return (
-    <main className="grid min-w-0 gap-10 pt-3 desktop:grid-cols-[336px_minmax(0,848px)] desktop:gap-16 desktop:pt-5">
+    <div className="grid min-w-0 gap-10 desktop:grid-cols-[336px_minmax(0,1fr)] desktop:gap-16">
       <div className="min-w-0 desktop:w-[336px]">
         <TargetPanel {...props} />
       </div>
@@ -61,6 +61,6 @@ export function CalculatorWorkspace(props: CalculatorWorkspaceProps) {
           onCopy={props.onCopy}
         />
       </div>
-    </main>
+    </div>
   )
 }

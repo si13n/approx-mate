@@ -1,4 +1,4 @@
-import { PageHero } from "../components/PageHero"
+import { PageHero, PageIntro } from "../components/PageHero"
 import aboutIcon from "../assets/logo-mark.svg"
 import { MarketingPageShell } from "../components/MarketingPageShell"
 import { marketingCopy } from "../i18n/marketing"
@@ -13,8 +13,9 @@ export function AboutPage() {
       {(lang) => {
         const copy = marketingCopy[lang]
         return (
-          <main className="static-page__main">
-            <PageHero title={copy.aboutTitle} intro={copy.aboutIntro} icon={aboutIcon} />
+          <>
+            <PageHero title={copy.aboutTitle} icon={aboutIcon} />
+            <PageIntro>{copy.aboutIntro}</PageIntro>
             <section aria-labelledby="factory-heading" className="grid gap-4">
               <h2 id="factory-heading" className="font-display text-xl font-semibold tracking-tight">{copy.factory}</h2>
               <div className="grid gap-3 tablet:grid-cols-2">
@@ -35,7 +36,7 @@ export function AboutPage() {
                 ))}
               </ul>
             </section>
-          </main>
+          </>
         )
       }}
     </MarketingPageShell>

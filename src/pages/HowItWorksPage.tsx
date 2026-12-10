@@ -1,4 +1,4 @@
-import { PageHero } from "../components/PageHero"
+import { PageHero, PageIntro } from "../components/PageHero"
 import workflowIcon from "../assets/job-xray/calculator.svg"
 import { MarketingPageShell } from "../components/MarketingPageShell"
 import { ToolCards } from "../components/MarketingContent"
@@ -25,8 +25,9 @@ export function HowItWorksPage() {
         ]
 
         return (
-          <main className="static-page__main">
-            <PageHero title={copy.howTitle} intro={copy.howIntro} icon={workflowIcon} />
+          <>
+            <PageHero title={copy.howTitle} icon={workflowIcon} />
+            <PageIntro>{copy.howIntro}</PageIntro>
             <ToolCards heading={copy.toolsHeading} tools={copy.tools} />
             <section aria-labelledby="method-heading" className="grid gap-4">
               <h2 id="method-heading" className="font-display text-xl font-semibold tracking-tight">{copy.method}</h2>
@@ -66,7 +67,7 @@ export function HowItWorksPage() {
                 ))}
               </ul>
             </section>
-          </main>
+          </>
         )
       }}
     </MarketingPageShell>

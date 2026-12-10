@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { translations } from "../i18n/translations"
 import { useLanguage } from "../lib/useLanguage"
 import type { Lang } from "../types"
+import { AppShell } from "./AppShell"
 import { Footer } from "./Footer"
 import { Header } from "./Header"
 
@@ -18,7 +19,7 @@ export function MarketingPageShell({
   const t = translations[lang]
 
   return (
-    <div className="static-page" lang={lang === "ua" ? "uk" : lang}>
+    <div className="flex min-h-screen flex-col" lang={lang === "ua" ? "uk" : lang}>
       <Header
         lang={lang}
         t={t}
@@ -28,7 +29,7 @@ export function MarketingPageShell({
         }}
         onLanguageChange={changeLanguage}
       />
-      {children(lang)}
+      <AppShell>{children(lang)}</AppShell>
       <Footer t={t} />
     </div>
   )

@@ -1,3 +1,6 @@
+import { PageHero } from "../components/PageHero"
+import calculatorIcon from "../assets/job-xray/calculator.svg"
+import { siteCopy } from "../i18n/site"
 import { useLanguage } from "../lib/useLanguage"
 import { useEffect, useMemo, useState } from "react"
 import { AppShell } from "../components/AppShell"
@@ -169,6 +172,7 @@ export function CalculatorPage({
           onLanguageChange={changeLanguage}
         />
         <AppShell>
+          <PageHero title={siteCopy[lang].nav.calculator} icon={calculatorIcon} />
           <CalculatorWorkspace
             importedContract={jobOffer?.contract}
             rawAmount={rawAmount}
