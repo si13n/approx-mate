@@ -1,6 +1,6 @@
 # Saved comparison data
 
-## Browser storage and export
+## Browser storage, export and import
 
 Compare keeps the current draft in session storage. Saving creates a separate snapshot in local storage. Saved comparisons stay available in the same browser until the user deletes them or browser storage is cleared. Opening a snapshot recalculates pay with the active tax rules, tax profile and exchange rates.
 
@@ -10,6 +10,8 @@ Compare keeps the current draft in session storage. Saving creates a separate sn
 - Each entry has `id`, `savedAt` (Unix milliseconds), `offers.A`, `offers.B` and an optional `name` for older snapshots.
 - Each offer contains the input amount, currency, period, contract, paid days per month, paid leave and unbilled days.
 - The export covers saved snapshots. Drafts, tax profiles, computed estimates, vacancy analyses, CVs and removed fields from older snapshots stay outside the file. The export sends no network request.
+
+**Import JSON** previews the number of entries to add and the number of duplicate IDs before writing to this browser. It accepts version 1 files up to 10 MB with two valid offers per entry. An invalid entry stops the file at preview. Confirming adds new IDs only, with no changes to the current draft or existing snapshots. If storage fills during a write, entries already added remain available and a retry skips them. Import does not send the file or its contents over the network.
 
 ## Proposed private sync
 
@@ -24,6 +26,6 @@ The first synced entity will be the same comparison snapshot. The Calculator, Co
 | Export | Offer an authenticated export of that account's comparisons using the same versioned snapshot format. Check that session identifiers, other accounts' data and analytics are excluded. |
 | Backups and rollout | Cloudflare D1 is the storage candidate. Its point-in-time recovery window depends on the Workers plan. Verify the enabled plan, document the exact recovery period, rehearse deletion and restore, and publish the user-facing retention terms before enabling cloud writes. |
 
-Implementation sequence: build the local import preview and validation, then add optional session handling and the private comparison store, followed by verified account export and deletion before launch. Keep credentials and database bindings separate across development, preview and production.
+Implementation sequence: build optional session handling and the private comparison store, followed by verified account export and deletion before launch. Keep credentials and database bindings separate across development, preview and production.
 
 References: [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [Cloudflare D1 backups](https://developers.cloudflare.com/d1/reference/time-travel/).
