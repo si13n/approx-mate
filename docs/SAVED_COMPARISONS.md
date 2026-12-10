@@ -19,13 +19,13 @@ The first synced entity will be the same comparison snapshot. The Calculator, Co
 
 | Area | Acceptance criteria for private sync |
 | --- | --- |
-| Identity | Use a maintained OpenID Connect integration. Identify an account by the verified issuer and subject. The Worker uses an expiring session cookie with `Secure`, `HttpOnly` and explicit `SameSite`. Expiry and sign-out revoke access. Final provider and deployment configuration are chosen and tested before enabling sign-in. |
+| Identity | Use a maintained OpenID Connect integration. Identify an account by the verified issuer and subject. The Worker uses an expiring session cookie with `Secure`, `HttpOnly` and explicit `SameSite`. Expiry and sign-out revoke access. See the [Google OpenID Connect decision and session contract](./ACCOUNT_SESSIONS.md). |
 | Ownership | Derive the owner from the authenticated session on every request. Scope list, read, write, export and delete to that account and protect state-changing requests against CSRF. Assert ownership and cache isolation with two accounts in integration tests. |
 | Import | Signing in leaves browser entries local. Offer an explicit import step that previews the number of comparisons and names the destination account. Validate the snapshot shape and version, preserve local entries on failure and make retries idempotent per account and source ID. Cross-device settings and drafts stay local. |
 | Retention and deletion | Keep synced comparisons until the user deletes a comparison or the account. Account deletion revokes sessions and removes all owned comparisons from active storage. Verify that a later restore cannot republish deleted records. |
 | Export | Offer an authenticated export of that account's comparisons using the same versioned snapshot format. Check that session identifiers, other accounts' data and analytics are excluded. |
-| Backups and rollout | Cloudflare D1 is the storage candidate. Its point-in-time recovery window depends on the Workers plan. Verify the enabled plan, document the exact recovery period, rehearse deletion and restore, and publish the user-facing retention terms before enabling cloud writes. |
+| Backups and rollout | Cloudflare D1 is the selected storage. Its point-in-time recovery window depends on the Workers plan. Verify the enabled plan, document the exact recovery period, rehearse deletion and restore, and publish the user-facing retention terms before enabling cloud writes. |
 
-Implementation sequence: build optional session handling and the private comparison store, followed by verified account export and deletion before launch. Keep credentials and database bindings separate across development, preview and production.
+Implementation sequence: connect Google sign-in in staging, then build the private comparison store, followed by verified account export and deletion before launch. Keep credentials and database bindings separate across development, preview and production.
 
 References: [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [Cloudflare D1 backups](https://developers.cloudflare.com/d1/reference/time-travel/).
