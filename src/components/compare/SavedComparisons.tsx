@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react"
+import { comparisonImportCopy } from "../../i18n/comparisonImport"
 import { savedComparisonsCopy } from "../../i18n/savedComparisons"
 import { htmlLanguage } from "../../i18n/site"
 import { translations, type Translation } from "../../i18n/translations"
@@ -9,6 +10,7 @@ import {
 import type { Lang } from "../../types"
 import { Button } from "../ui/Button"
 import { Dialog } from "../ui/Dialog"
+import { ComparisonImportDialog } from "./ComparisonImportDialog"
 
 function offerLabel(offer: OfferDraft, t: Translation) {
   const amount = Number(offer.amount).toLocaleString(t.locale, { maximumFractionDigits: 2 })
@@ -24,13 +26,15 @@ export function SavedComparisons({ lang, offers, canSave, onOpen }: {
   const [entries, setEntries] = useState(loadSavedComparisons)
   const [removal, setRemoval] = useState<{ id: string; name: string }>()
   const [deleteFailed, setDeleteFailed] = useState(false)
-  const [status, setStatus] = useState<"saved" | "opened" | "removed" | "saveFailed" | "exportStarted" | "exportFailed">()
+  const [status, setStatus] = useState<"saved" | "opened" | "removed" | "saveFailed" | "exportStarted" | "exportFailed" | { imported: number }>()
+  const [importOpen, setImportOpen] = useState(false)
   const exportHintId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const titleId = "saved-comparisons"
   const dialogTitleId = useId()
   const descriptionId = useId()
   const copy = savedComparisonsCopy[lang]
+  const importCopy = comparisonImportCopy[lang]
   const t = translations[lang]
   const dates = new Intl.DateTimeFormat(t.locale, { dateStyle: "medium", timeStyle: "short" })
 
@@ -116,15 +120,31 @@ export function SavedComparisons({ lang, offers, canSave, onOpen }: {
           })}
         </ul>
       )}
-      {!!entries?.length && (
+      {entries !== null && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p id={exportHintId} className="text-sm text-text-secondary">{copy.exportHint}</p>
-          <Button size="lg" variant="secondary" aria-describedby={exportHintId} onClick={exportComparisons}>{copy.exportJson}</Button>
+          {!!entries.length && <p id={exportHintId} className="text-sm text-text-secondary">{copy.exportHint}</p>}
+          <div className="ms-auto flex flex-wrap gap-2">
+            <Button size="lg" variant="secondary" aria-haspopup="dialog" onClick={(event) => {
+              event.currentTarget.focus()
+              setStatus(undefined)
+              setImportOpen(true)
+            }}>{importCopy.title}</Button>
+            {!!entries.length && <Button size="lg" variant="secondary" aria-describedby={exportHintId} onClick={exportComparisons}>{copy.exportJson}</Button>}
+          </div>
         </div>
       )}
-      <p role="status" className={status ? `mt-3 text-sm ${status === "saveFailed" || status === "exportFailed" ? "text-danger" : "text-text-secondary"}` : "sr-only"}>
-        {status && copy[status]}
+      <p role="status" className={status !== undefined ? `mt-3 text-sm ${status === "saveFailed" || status === "exportFailed" ? "text-danger" : "text-text-secondary"}` : "sr-only"}>
+        {typeof status === "object" ? importCopy.imported(status.imported) : status && copy[status]}
       </p>
+      {importOpen && (
+        <ComparisonImportDialog lang={lang} existing={entries} onClose={() => setImportOpen(false)} onImport={({ added, failed }) => {
+          setEntries(loadSavedComparisons())
+          if (!failed) {
+            setImportOpen(false)
+            setStatus({ imported: added })
+          }
+        }} />
+      )}
       {removal && (
         <Dialog open titleId={dialogTitleId} descriptionId={descriptionId}
           className="max-[639px]:h-auto max-[639px]:max-h-[calc(100dvh-2rem)] max-[639px]:w-[calc(100%-2rem)] max-[639px]:rounded-panel min-[640px]:max-w-[480px]!"
