@@ -1,3 +1,4 @@
+import { getAccountSessionResponse } from "./accountSessions"
 import { getCvMatchResponse } from "./cvMatch"
 import { getJobAnalysisResponse } from "./jobAnalysis"
 import { getExchangeRatesResponse } from "./exchangeRates"
@@ -14,6 +15,10 @@ export default {
         `https://approxmate.me${url.pathname}${url.search}`,
         301,
       )
+    }
+
+    if (url.pathname === "/api/account/session" || url.pathname === "/api/account/logout") {
+      return getAccountSessionResponse(request, env.ACCOUNT_DB)
     }
 
     if (url.pathname === "/api/exchange-rates") {
@@ -33,4 +38,4 @@ export default {
 
     return env.ASSETS.fetch(request)
   },
-} satisfies ExportedHandler<Env & JobAnalysisEnv>
+} satisfies ExportedHandler<Env & JobAnalysisEnv & { ACCOUNT_DB?: D1Database }>
