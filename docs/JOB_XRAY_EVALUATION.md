@@ -44,9 +44,9 @@ Measured against the deployed `/api/job-analysis` on `main` at [`486e833`](https
 
 All eight fixed EN/PL text cases passed. Exact compensation was 24/24, all 111 checked text quotes were verbatim, and the Polish reception case passed the experience check. The nine successful responses, including the Lever vacancy, passed 58/58 critical-field checks.
 
-One of the two public URLs returned analysis. The Pracuj case returned HTTP 422 with `JOB_SOURCE_RESTRICTED`; a direct request from the evaluation environment returned HTTP 403 with a browser challenge. The Lever page returned HTTP 200. The existing gates count unavailable cases against schema validity and labelled critical fields, which leaves the aggregate at 9/10 valid responses and 58/66 critical checks.
+One of the two public URLs returned analysis. The Pracuj case returned HTTP 422 with `JOB_SOURCE_RESTRICTED`. A direct request from the evaluation environment returned HTTP 403 with a browser challenge. The Lever page returned HTTP 200. The existing gates count unavailable cases against schema validity and labelled critical fields, which leaves the aggregate at 9/10 valid responses and 58/66 critical checks.
 
-Keep this restricted-source regression case. Add a separately labelled, accessible Polish listing to exercise successful PL URL extraction. The current evidence overview already presents key facts and risks. A dedicated structured summary with evidence-backed strengths and unknowns and recruiter questions remains open in [#29](https://github.com/si13n/approx-mate/issues/29).
+Keep this restricted-source regression case. Add a separately labelled, accessible Polish listing to exercise successful PL URL extraction. The current evidence overview already presents key facts and risks. The structured summary in [#29](https://github.com/si13n/approx-mate/issues/29) still needs evidence-backed strengths and explicit unknowns. Reuse the existing recruiter questions.
 
 | Case | Input | Language | Sector | HTTP | Time (ms) | Outcome |
 | --- | --- | --- | --- | ---: | ---: | --- |
