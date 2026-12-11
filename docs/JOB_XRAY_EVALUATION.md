@@ -38,6 +38,70 @@ Set `JOB_XRAY_EVAL_OUTPUT` to write a Markdown report. Reports show failed gates
 
 The quality gates require 100% schema validity, 100% exact compensation on fixed text cases, at least 95% accuracy on critical fields overall, and zero unsupported critical facts or non-verbatim text quotes. Source grounding checks whether a quote appears in the source. Label accuracy checks the meaning of the selected quote for the fixture. The result describes this small labelled sample.
 
+## Production evaluation on 2026-12-11
+
+Measured against the deployed `/api/job-analysis` on `main` at [`486e833`](https://github.com/si13n/approx-mate/commit/486e8338ec2c4881fbe09f28a76d9dd34e5bd2b8), using the same fixtures and quality gates as December 5. The first attempt returned no HTTP status on four cases during an interruption in the evaluation environment. The table below uses a complete rerun of all ten cases.
+
+All eight fixed EN/PL text cases passed. Exact compensation was 24/24, all 111 checked text quotes were verbatim, and the Polish reception case passed the experience check. The nine successful responses, including the Lever vacancy, passed 58/58 critical-field checks.
+
+One of the two public URLs returned analysis. The Pracuj case returned HTTP 422 with `JOB_SOURCE_RESTRICTED`. A direct request from the evaluation environment returned HTTP 403 with a browser challenge. The Lever page returned HTTP 200. The existing gates count unavailable cases against schema validity and labelled critical fields, which leaves the aggregate at 9/10 valid responses and 58/66 critical checks.
+
+Keep this restricted-source regression case. Add a separately labelled, accessible Polish listing to exercise successful PL URL extraction. The current evidence overview already presents key facts and risks. The structured summary in [#29](https://github.com/si13n/approx-mate/issues/29) still needs evidence-backed strengths and explicit unknowns. Reuse the existing recruiter questions.
+
+| Case | Input | Language | Sector | HTTP | Time (ms) | Outcome |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| en-tech-hybrid | text | EN | tech | 200 | 6161 | All checks passed |
+| en-nontech-day-rate | text | EN | non-tech | 200 | 6050 | All checks passed |
+| en-nontech-salary-omitted | text | EN | non-tech | 200 | 5834 | All checks passed |
+| en-tech-conflicting-annual-pay | text | EN | tech | 200 | 6480 | All checks passed |
+| pl-tech-hourly-invoice | text | PL | tech | 200 | 5957 | All checks passed |
+| pl-nontech-monthly-gross | text | PL | non-tech | 200 | 5555 | All checks passed |
+| pl-tech-ambiguous-pay | text | PL | tech | 200 | 7043 | All checks passed |
+| pl-nontech-conflicting-location-mode | text | PL | non-tech | 200 | 5896 | All checks passed |
+| en-lever | url | EN | tech | 200 | 7916 | All checks passed |
+| pl-pracuj | url | PL | tech | 422 | 5053 | JOB_SOURCE_RESTRICTED |
+
+| Metric | Result |
+| --- | ---: |
+| URL analysis availability | 1/2 (50.0%) |
+| Critical-field accuracy on HTTP 200 responses | 58/58 (100.0%) |
+| Schema | 9/10 (90.0%) |
+| Contract | 8/9 (88.9%) |
+| Location | 9/10 (90.0%) |
+| Work mode | 9/10 (90.0%) |
+| Seniority | 8/9 (88.9%) |
+| Experience | 8/8 (100.0%) |
+| Salary status | 8/9 (88.9%) |
+| Salary amounts | 6/7 (85.7%) |
+| Salary currency | 6/7 (85.7%) |
+| Salary period | 6/7 (85.7%) |
+| Salary basis | 6/7 (85.7%) |
+| Contradictions | 8/8 (100.0%) |
+| required recall | 11/11 (100.0%) |
+| required precision | 11/11 (100.0%) |
+| preferred recall | 5/5 (100.0%) |
+| preferred precision | 5/5 (100.0%) |
+| benefits recall | 6/6 (100.0%) |
+| benefits precision | 6/6 (100.0%) |
+| risks recall | 1/1 (100.0%) |
+| risks precision | 1/1 (100.0%) |
+| Verbatim quotes | 111/111 (100.0%) |
+| Critical facts with evidence | 33/33 (100.0%) |
+| preferred absence | 3/3 (100.0%) |
+| benefits absence | 2/2 (100.0%) |
+| Source link | 1/2 (50.0%) |
+
+Successful-response latency (n=9): p50 6050 ms, p95 7916 ms.
+
+OpenAI cost: unavailable for this run.
+
+| Quality gate | Status | Result |
+| --- | --- | --- |
+| 100% valid responses | Fail | 9/10 (90.0%) |
+| 100% exact compensation terms on text fixtures | Pass | 24/24 (100.0%) |
+| At least 95% critical-field accuracy | Fail | 58/66 (87.9%) |
+| No unsupported critical facts or non-verbatim text quotes | Pass | 0 unsupported, 111/111 (100.0%) text quotes verified |
+
 ## Production baseline on 2026-12-05
 
 Measured against the deployed `/api/job-analysis` at commit `2a0da4f`, before the experience fix in this change. All eight text responses passed the required compensation checks. The Polish reception vacancy exposed a language-level classification error: the model treated `angielski B2` as an experience duration. The Worker now filters experience evidence for a duration and a deterministic regression test covers this case.
