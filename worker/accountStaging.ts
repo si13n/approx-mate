@@ -46,7 +46,8 @@ export default {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "private, no-store",
-        "Referrer-Policy": "no-referrer",
+        // Same-origin form POSTs need an Origin header for the account routes.
+        "Referrer-Policy": "same-origin",
         "X-Robots-Tag": "noindex",
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'",
       },

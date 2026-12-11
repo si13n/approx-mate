@@ -8,7 +8,7 @@ describe("account staging Worker", () => {
     const response = await staging.fetch(new Request(origin + path), {})
     expect(response.status).toBe(200)
     expect(response.headers.get("cache-control")).toBe("private, no-store")
-    expect(response.headers.get("referrer-policy")).toBe("no-referrer")
+    expect(response.headers.get("referrer-policy")).toBe("same-origin")
     expect(response.headers.get("content-security-policy")).toContain("form-action 'self' https://accounts.google.com")
     const page = await response.text()
     expect(page).toContain('action="/api/account/google/start" method="post"')
