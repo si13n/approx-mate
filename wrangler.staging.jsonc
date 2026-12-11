@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "approx-mate-staging",
+  "main": "./worker/accountStaging.ts",
+  "compatibility_date": "2026-08-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "workers_dev": true,
+  "previews_enabled": false,
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false },
+    "traces": { "enabled": false }
+  },
+  "vars": {
+    "ACCOUNT_ORIGIN": "https://approx-mate-staging.sergeydomin.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "ACCOUNT_DB",
+      "database_name": "approx-mate-accounts-staging",
+      "database_id": "0c565615-6f05-4ee9-b6e1-785986c2cdd0",
+      "migrations_dir": "./migrations"
+    }
+  ]
+}
