@@ -6,7 +6,7 @@ const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof
 
 export function createAccountTestDb() {
   const sqlite = new DatabaseSync(":memory:")
-  for (const file of ["0001_accounts.sql", "0002_google_sign_in.sql"]) {
+  for (const file of ["0001_accounts.sql", "0002_google_sign_in.sql", "0003_account_comparisons.sql"]) {
     sqlite.exec(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"))
   }
 
@@ -18,6 +18,7 @@ export function createAccountTestDb() {
           const statement = sqlite.prepare(query)
           return {
             async first() { return statement.get(...values) ?? null },
+            async all() { return { results: statement.all(...values) } },
             async run() { return statement.run(...values) },
           }
         },
