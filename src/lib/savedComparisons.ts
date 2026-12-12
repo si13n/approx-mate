@@ -1,25 +1,11 @@
-import { readCompareSnapshot, type CompareDrafts, type OfferDraft } from "./compareDrafts"
-import { annualWorkingDays } from "./compareOffers"
+import type { CompareDrafts } from "./compareDrafts"
+import { readSavedComparison, readSavedComparisonImportEntry, type SavedComparison } from "./savedComparisonSnapshot"
 import { toMonthlyAmount } from "./salaryPeriod"
 import { isRecord } from "./jobAnalysis"
 
 const prefix = "approxmate.savedComparison."
 
-export interface SavedComparison {
-  id: string
-  name?: string
-  savedAt: number
-  offers: CompareDrafts
-}
-
-function readSavedComparison(id: string, value: unknown): SavedComparison | undefined {
-  if (!isRecord(value)) return
-  const { name, savedAt } = value
-  const offers = readCompareSnapshot(value.offers)
-  if (offers && typeof savedAt === "number" && Number.isFinite(new Date(savedAt).getTime())) {
-    return { id, name: typeof name === "string" && name.trim() && name.length <= 80 ? name : undefined, savedAt, offers }
-  }
-}
+export type { SavedComparison } from "./savedComparisonSnapshot"
 
 export function loadSavedComparisons(): SavedComparison[] | null {
   try {
@@ -72,19 +58,6 @@ const maxImportBytes = 10 * 1024 * 1024
 export type ComparisonImportError = "invalidFile" | "unsupportedVersion" | "fileTooLarge" | "readFailed"
 type ComparisonImport = { entries: SavedComparison[] } | { error: ComparisonImportError }
 
-const decimalInput = /^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:e[+-]?[0-9]+)?$/i
-
-function validOffer(offer: OfferDraft): boolean {
-  const { period, paidDaysPerMonth } = offer
-  const amount = Number(offer.amount)
-  const annual = toMonthlyAmount(amount, period, paidDaysPerMonth) * 12
-  const unbilled = Number(offer.unbilledDays)
-  return decimalInput.test(offer.amount) && Number.isFinite(annual) && annual > 0
-    && (offer.paidLeave === "" || (decimalInput.test(offer.paidLeave) && Number.isFinite(Number(offer.paidLeave))))
-    && (offer.unbilledDays === "" || (decimalInput.test(offer.unbilledDays) && Number.isFinite(unbilled)))
-    && (offer.contract !== "B2B" || (Number.isInteger(unbilled) && unbilled >= 0 && unbilled <= annualWorkingDays(offer)))
-}
-
 export async function readComparisonImport(file: File): Promise<ComparisonImport> {
   if (file.size > maxImportBytes) return { error: "fileTooLarge" }
   let content: string
@@ -102,14 +75,8 @@ export async function readComparisonImport(file: File): Promise<ComparisonImport
 
     const entries: SavedComparison[] = []
     for (const item of value.comparisons) {
-      if (!isRecord(item) || typeof item.id !== "string" || !/^[A-Za-z0-9._-]{1,128}$/.test(item.id)) {
-        return { error: "invalidFile" }
-      }
-      const entry = readSavedComparison(item.id, item)
-      if (!entry || !Number.isSafeInteger(entry.savedAt) || entry.savedAt < 0
-        || (item.name !== undefined && entry.name === undefined) || !validOffer(entry.offers.A) || !validOffer(entry.offers.B)) {
-        return { error: "invalidFile" }
-      }
+      const entry = readSavedComparisonImportEntry(item)
+      if (!entry) return { error: "invalidFile" }
       entries.push(entry)
     }
     return { entries }
