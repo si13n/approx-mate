@@ -12,6 +12,10 @@ export interface SavedComparison {
 
 const decimalInput = /^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:e[+-]?[0-9]+)?$/i
 
+export function isSavedComparisonId(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9._-]{1,128}$/.test(value)
+}
+
 export function readSavedComparison(id: string, value: unknown): SavedComparison | undefined {
   if (!isRecord(value)) return
   const { name, savedAt } = value
@@ -33,7 +37,7 @@ function validOffer(offer: OfferDraft): boolean {
 }
 
 export function readSavedComparisonImportEntry(value: unknown): SavedComparison | undefined {
-  if (!isRecord(value) || typeof value.id !== "string" || !/^[A-Za-z0-9._-]{1,128}$/.test(value.id)) return
+  if (!isRecord(value) || !isSavedComparisonId(value.id)) return
   const entry = readSavedComparison(value.id, value)
   if (entry && Number.isSafeInteger(entry.savedAt) && entry.savedAt >= 0
     && (value.name === undefined || entry.name !== undefined) && validOffer(entry.offers.A) && validOffer(entry.offers.B)) {

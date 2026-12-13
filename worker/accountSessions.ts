@@ -53,12 +53,12 @@ export async function getSessionAccountId(request: Request, database: Pick<D1Dat
   return row?.account_id
 }
 
-export function accountJson(status: string, code = 200, extraHeaders?: HeadersInit): Response {
+export function accountJson(body: string | object, code = 200, extraHeaders?: HeadersInit): Response {
   const headers = new Headers(extraHeaders)
   headers.set("Cache-Control", "private, no-store")
   headers.set("Referrer-Policy", "no-referrer")
   headers.set("Vary", "Cookie")
-  return Response.json({ status }, { status: code, headers })
+  return Response.json(typeof body === "string" ? { status: body } : body, { status: code, headers })
 }
 
 export async function getAccountSessionResponse(request: Request, database?: Pick<D1Database, "prepare">): Promise<Response> {

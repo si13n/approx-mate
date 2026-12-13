@@ -22,10 +22,16 @@ export async function insertAccountComparison(database: Database, accountId: str
   return inserted ? "created" : "existing"
 }
 
-export async function listAccountComparisons(database: Database, accountId: string): Promise<SavedComparison[]> {
-  const { results } = await database.prepare(
-    "SELECT id, saved_at, snapshot FROM account_comparisons WHERE account_id = ? ORDER BY saved_at DESC, id",
-  ).bind(accountId).all<SnapshotRow>()
+export async function listAccountComparisons(
+  database: Database, accountId: string, limit: number, after?: Pick<SavedComparison, "id" | "savedAt">,
+): Promise<SavedComparison[]> {
+  const query = "SELECT id, saved_at, snapshot FROM account_comparisons WHERE account_id = ?"
+  const order = " ORDER BY saved_at DESC, id LIMIT ?"
+  const statement = after
+    ? database.prepare(query + " AND saved_at <= ? AND (saved_at < ? OR id > ?)" + order)
+        .bind(accountId, after.savedAt, after.savedAt, after.id, limit)
+    : database.prepare(query + order).bind(accountId, limit)
+  const { results } = await statement.all<SnapshotRow>()
   return results.map(readRow)
 }
 
