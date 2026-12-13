@@ -1,3 +1,4 @@
+import { accountComparisonsPath, getAccountComparisonReads, type AccountComparisonReadEnv } from "./accountComparisonReads"
 import { getAccountSessionResponse } from "./accountSessions"
 import { getGoogleSignInResponse, googleCallbackPath, googleStartPath, type GoogleAccountEnv } from "./googleSignIn"
 
@@ -28,13 +29,16 @@ const page = `<!doctype html>
 </html>`
 
 export default {
-  async fetch(request: Request, env: GoogleAccountEnv) {
+  async fetch(request: Request, env: GoogleAccountEnv & AccountComparisonReadEnv) {
     const { pathname } = new URL(request.url)
     if (pathname === googleStartPath || pathname === googleCallbackPath) {
       return getGoogleSignInResponse(request, env)
     }
     if (pathname === "/api/account/session" || pathname === "/api/account/logout") {
       return getAccountSessionResponse(request, env.ACCOUNT_DB)
+    }
+    if (pathname === accountComparisonsPath) {
+      return getAccountComparisonReads(request, env)
     }
     if (pathname !== "/" && pathname !== "/compare") {
       return new Response("Not found", { status: 404 })
@@ -53,4 +57,4 @@ export default {
       },
     })
   },
-} satisfies ExportedHandler<GoogleAccountEnv>
+} satisfies ExportedHandler<GoogleAccountEnv & AccountComparisonReadEnv>

@@ -42,7 +42,7 @@ describe("account comparison storage", () => {
     expect(await insertAccountComparison(database, alice, tied)).toBe("created")
     expect(await insertAccountComparison(database, alice, newer)).toBe("created")
     expect(await readAccountComparison(database, alice, older.id)).toEqual(older)
-    expect(await listAccountComparisons(database, alice)).toEqual([newer, tied, older])
+    expect(await listAccountComparisons(database, alice, 20)).toEqual([newer, tied, older])
     const row = sqlite.prepare("SELECT snapshot FROM account_comparisons WHERE account_id = ? AND id = ?").get(alice, older.id)
     expect(typeof row?.snapshot).toBe("string")
     expect(JSON.parse(String(row?.snapshot))).toEqual({ offers: older.offers, name: older.name })
@@ -61,10 +61,10 @@ describe("account comparison storage", () => {
     expect(await readAccountComparison(database, bob, a.id)).toBeUndefined()
     expect(await deleteAccountComparison(database, bob, a.id)).toBe(false)
     expect(await insertAccountComparison(database, bob, b)).toBe("created")
-    expect(await listAccountComparisons(database, bob)).toEqual([b])
+    expect(await listAccountComparisons(database, bob, 20)).toEqual([b])
     expect(await deleteAccountComparison(database, bob, a.id)).toBe(true)
-    expect(await listAccountComparisons(database, bob)).toEqual([])
-    expect(await listAccountComparisons(database, alice)).toEqual([a])
+    expect(await listAccountComparisons(database, bob, 20)).toEqual([])
+    expect(await listAccountComparisons(database, alice, 20)).toEqual([a])
   })
 
   it("rejects invalid snapshots and oversized input before writing", async () => {
@@ -79,7 +79,7 @@ describe("account comparison storage", () => {
     ]) {
       expect(await insertAccountComparison(database, alice, value)).toBe("invalid")
     }
-    expect(await listAccountComparisons(database, alice)).toEqual([])
+    expect(await listAccountComparisons(database, alice, 20)).toEqual([])
   })
 
   it("requires an existing account and cascades deletion for that account only", async () => {
@@ -89,7 +89,7 @@ describe("account comparison storage", () => {
     await insertAccountComparison(database, alice, entry)
     await insertAccountComparison(database, bob, entry)
     sqlite.prepare("DELETE FROM accounts WHERE id = ?").run(alice)
-    expect(await listAccountComparisons(database, alice)).toEqual([])
-    expect(await listAccountComparisons(database, bob)).toEqual([entry])
+    expect(await listAccountComparisons(database, alice, 20)).toEqual([])
+    expect(await listAccountComparisons(database, bob, 20)).toEqual([entry])
   })
 })

@@ -1,3 +1,4 @@
+import { accountComparisonsPath, getAccountComparisonReads, type AccountComparisonReadEnv } from "./accountComparisonReads"
 import { getAccountSessionResponse } from "./accountSessions"
 import { getGoogleSignInResponse, googleCallbackPath, googleStartPath, type GoogleAccountEnv } from "./googleSignIn"
 import { getCvMatchResponse } from "./cvMatch"
@@ -26,6 +27,10 @@ export default {
       return getAccountSessionResponse(request, env.ACCOUNT_DB)
     }
 
+    if (url.pathname === accountComparisonsPath) {
+      return getAccountComparisonReads(request, env)
+    }
+
     if (url.pathname === "/api/exchange-rates") {
       return getExchangeRatesResponse(
         request,
@@ -43,4 +48,4 @@ export default {
 
     return env.ASSETS.fetch(request)
   },
-} satisfies ExportedHandler<Env & JobAnalysisEnv & GoogleAccountEnv>
+} satisfies ExportedHandler<Env & JobAnalysisEnv & GoogleAccountEnv & AccountComparisonReadEnv>
