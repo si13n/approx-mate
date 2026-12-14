@@ -1,4 +1,4 @@
-import { accountComparisonsPath, getAccountComparisonReads, type AccountComparisonReadEnv } from "./accountComparisonReads"
+import { getAccountComparisonReads, isAccountComparisonReadPath, type AccountComparisonReadEnv } from "./accountComparisonReads"
 import { getAccountSessionResponse } from "./accountSessions"
 import { getGoogleSignInResponse, googleCallbackPath, googleStartPath, type GoogleAccountEnv } from "./googleSignIn"
 import { getCvMatchResponse } from "./cvMatch"
@@ -27,7 +27,7 @@ export default {
       return getAccountSessionResponse(request, env.ACCOUNT_DB)
     }
 
-    if (url.pathname === accountComparisonsPath) {
+    if (isAccountComparisonReadPath(url.pathname)) {
       return getAccountComparisonReads(request, env)
     }
 

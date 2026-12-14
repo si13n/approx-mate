@@ -1,4 +1,4 @@
-import { accountComparisonsPath, getAccountComparisonReads, type AccountComparisonReadEnv } from "./accountComparisonReads"
+import { getAccountComparisonReads, isAccountComparisonReadPath, type AccountComparisonReadEnv } from "./accountComparisonReads"
 import { getAccountSessionResponse } from "./accountSessions"
 import { getGoogleSignInResponse, googleCallbackPath, googleStartPath, type GoogleAccountEnv } from "./googleSignIn"
 
@@ -37,7 +37,7 @@ export default {
     if (pathname === "/api/account/session" || pathname === "/api/account/logout") {
       return getAccountSessionResponse(request, env.ACCOUNT_DB)
     }
-    if (pathname === accountComparisonsPath) {
+    if (isAccountComparisonReadPath(pathname)) {
       return getAccountComparisonReads(request, env)
     }
     if (pathname !== "/" && pathname !== "/compare") {

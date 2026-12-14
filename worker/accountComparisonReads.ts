@@ -1,9 +1,15 @@
-import { isSavedComparisonId, type SavedComparison } from "../src/lib/savedComparisonSnapshot"
+import { createSavedComparisonExport, isSavedComparisonId, type SavedComparison } from "../src/lib/savedComparisonSnapshot"
 import { listAccountComparisons, readAccountComparison } from "./accountComparisons"
 import { accountJson, getSessionAccountId } from "./accountSessions"
 
 export const accountComparisonsPath = "/api/account/comparisons"
-const pageSize = 20
+export const accountComparisonExportPath = accountComparisonsPath + "/export"
+const listPageSize = 20
+const exportPageSize = 100
+
+export function isAccountComparisonReadPath(pathname: string) {
+  return pathname === accountComparisonsPath || pathname === accountComparisonExportPath
+}
 
 export interface AccountComparisonReadEnv {
   ACCOUNT_DB?: D1Database
@@ -30,10 +36,12 @@ export async function getAccountComparisonReads(request: Request, env: AccountCo
     const accountId = await getSessionAccountId(request, database)
     if (!accountId) return accountJson("signed-out", 401)
 
-    const params = new URL(request.url).searchParams
+    const url = new URL(request.url)
+    const exporting = url.pathname === accountComparisonExportPath
+    const params = url.searchParams
     const ids = params.getAll("id")
     const cursors = params.getAll("cursor")
-    if (ids.length > 1 || cursors.length > 1 || (ids.length && cursors.length)) {
+    if (ids.length > 1 || cursors.length > 1 || (ids.length && (cursors.length || exporting))) {
       return accountJson("invalid-request", 400)
     }
 
@@ -45,10 +53,19 @@ export async function getAccountComparisonReads(request: Request, env: AccountCo
 
     const after = cursors.length ? readCursor(cursors[0]) : undefined
     if (cursors.length && !after) return accountJson("invalid-request", 400)
+    const pageSize = exporting ? exportPageSize : listPageSize
     const results = await listAccountComparisons(database, accountId, pageSize + 1, after)
     const comparisons = results.slice(0, pageSize)
     const last = comparisons.at(-1)
     const nextCursor = results.length > pageSize && last ? `${last.savedAt}:${last.id}` : null
+    if (exporting) {
+      const headers = new Headers({ "Content-Disposition": 'attachment; filename="approxmate-comparisons.json"' })
+      if (nextCursor) {
+        const query = new URLSearchParams({ cursor: nextCursor })
+        headers.set("Link", `<${accountComparisonExportPath}?${query}>; rel="next"`)
+      }
+      return accountJson(createSavedComparisonExport(comparisons), 200, headers)
+    }
     return accountJson({ comparisons, nextCursor })
   } catch {
     return accountJson("unavailable", 503)

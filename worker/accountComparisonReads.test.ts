@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { emptyOffer } from "../src/lib/compareDrafts"
-import { accountComparisonsPath } from "./accountComparisonReads"
+import { readComparisonImport } from "../src/lib/savedComparisons"
+import { accountComparisonExportPath, accountComparisonsPath } from "./accountComparisonReads"
 import { insertAccountComparison } from "./accountComparisons"
 import { accountTokenHash } from "./accountSessions"
 import staging from "./accountStaging"
@@ -117,5 +118,61 @@ describe("private comparison reads", () => {
     const response = await read("", aliceToken)
     expect(response.status).toBe(503)
     expect(await response.json()).toEqual({ status: "unavailable" })
+  })
+})
+
+describe("private comparison export", () => {
+  function download(token?: string, query = "", method = "GET") {
+    return staging.fetch(request(accountComparisonExportPath + query, token, method), enabled())
+  }
+
+  it("downloads only owned snapshots in browser-importable pages", async () => {
+    const saved = Array.from({ length: 102 }, (_, i) => snapshot(`ref-${String(i).padStart(3, "0")}`))
+    for (const entry of saved) await insertAccountComparison(fixture.database, "alice", entry)
+    const bob = snapshot("ref-000", 1_000, "Bob only")
+    await insertAccountComparison(fixture.database, "bob", bob)
+
+    const first = await download(aliceToken, "?accountId=bob")
+    expect(first.status).toBe(200)
+    expect(first.headers.get("Cache-Control")).toBe("private, no-store")
+    expect(first.headers.get("Vary")).toBe("Cookie")
+    expect(first.headers.get("Content-Disposition")).toBe('attachment; filename="approxmate-comparisons.json"')
+    const json = await first.text()
+    expect(JSON.parse(json)).toEqual({ version: 1, comparisons: saved.slice(0, 100) })
+    expect(await readComparisonImport(new File([json], "approxmate-comparisons.json"))).toEqual({ entries: saved.slice(0, 100) })
+
+    const link = first.headers.get("Link")?.match(/^<([^>]+)>; rel="next"$/)?.[1]
+    expect(link).toBe(accountComparisonExportPath + "?cursor=1000%3Aref-099")
+    const second = await staging.fetch(request(link!, aliceToken), enabled())
+    expect(await second.json()).toEqual({ version: 1, comparisons: saved.slice(100) })
+    expect(second.headers.get("Link")).toBeNull()
+    expect(await (await download(bobToken)).json()).toEqual({ version: 1, comparisons: [bob] })
+    expect(await (await download(bobToken, "?cursor=1000:ref-099")).json()).toEqual({ version: 1, comparisons: [] })
+  })
+
+  it("returns an empty importable file when there are no snapshots", async () => {
+    const response = await download(aliceToken)
+    expect(response.status).toBe(200)
+    expect(response.headers.get("Link")).toBeNull()
+    const file = new File([await response.text()], "approxmate-comparisons.json")
+    expect(await readComparisonImport(file)).toEqual({ entries: [] })
+  })
+
+  it("returns errors without an attachment for disabled, expired, revoked or invalid requests", async () => {
+    const disabled = await staging.fetch(request(accountComparisonExportPath, aliceToken), { ACCOUNT_DB: fixture.database })
+    const denied = await download()
+    const expired = await download(expiredToken)
+    const invalid = await download(aliceToken, "?id=ref-001")
+    const badCursor = await download(aliceToken, "?cursor=invalid")
+    const write = await download(aliceToken, "", "POST")
+    await staging.fetch(request("/api/account/logout", aliceToken, "POST"), enabled())
+    const revoked = await download(aliceToken)
+    const errors = [disabled, denied, expired, invalid, badCursor, write, revoked]
+    expect(errors.map(({ status }) => status)).toEqual([503, 401, 401, 400, 400, 405, 401])
+    for (const response of errors) {
+      expect(response.headers.get("Content-Disposition")).toBeNull()
+      expect(response.headers.get("Link")).toBeNull()
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store")
+    }
   })
 })

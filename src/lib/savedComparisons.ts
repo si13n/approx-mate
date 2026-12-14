@@ -1,5 +1,5 @@
 import type { CompareDrafts } from "./compareDrafts"
-import { readSavedComparison, readSavedComparisonImportEntry, type SavedComparison } from "./savedComparisonSnapshot"
+import { createSavedComparisonExport, readSavedComparison, readSavedComparisonImportEntry, type SavedComparison } from "./savedComparisonSnapshot"
 import { toMonthlyAmount } from "./salaryPeriod"
 import { isRecord } from "./jobAnalysis"
 
@@ -37,7 +37,7 @@ export function saveComparison(offers: CompareDrafts): boolean {
 }
 
 export function downloadSavedComparisons(comparisons: readonly SavedComparison[]) {
-  const file = new Blob([JSON.stringify({ version: 1, comparisons }, null, 2)], { type: "application/json" })
+  const file = new Blob([JSON.stringify(createSavedComparisonExport(comparisons), null, 2)], { type: "application/json" })
   const url = URL.createObjectURL(file)
   const link = document.createElement("a")
   link.href = url
