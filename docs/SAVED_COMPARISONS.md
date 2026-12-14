@@ -30,6 +30,8 @@ The internal D1 store defines a comparison by its account and source ID. It vali
 
 The read API requires both `ACCOUNT_DB` and `ACCOUNT_COMPARISONS_READ=1`. Its owner always comes from the current app session. `GET /api/account/comparisons` returns up to 20 newest snapshots and a nullable `nextCursor`. Pass that value as `cursor` to continue. `GET /api/account/comparisons?id=<id>` returns one owned snapshot. Missing and other-account snapshots both return 404. Responses use `Cache-Control: private, no-store`. Keep the flag unset unless the target database has the account comparison migration and is intended for private comparison reads.
 
-Complete staging session checks and validate the read API there. Add bounded export and verify deletion and recovery before enabling cloud writes. Keep credentials and database bindings separate across development, preview and production.
+`GET /api/account/comparisons/export` uses the same flag, session and no-store policy. It downloads up to 100 owned snapshots in an importable version 1 JSON file. An account with no comparisons receives a file with an empty comparison list. When more snapshots remain, follow the relative `Link` target with `rel="next"` to fetch the next file. Each file can be imported separately. The API reads the current data on each request. Keep saved comparisons unchanged while fetching all pages for a consistent backup.
+
+Complete staging session checks and verify reads and export there. Verify deletion and recovery before enabling cloud writes. Keep credentials and database bindings separate across development, preview and production.
 
 References: [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [Cloudflare D1 backups](https://developers.cloudflare.com/d1/reference/time-travel/).

@@ -10,6 +10,10 @@ export interface SavedComparison {
   offers: CompareDrafts
 }
 
+export function createSavedComparisonExport(comparisons: readonly SavedComparison[]) {
+  return { version: 1 as const, comparisons }
+}
+
 const decimalInput = /^-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:e[+-]?[0-9]+)?$/i
 
 export function isSavedComparisonId(value: unknown): value is string {
