@@ -164,6 +164,16 @@ export const cases: readonly EvalCase[] = [
     expected: { location: stated(/Poland/i), workMode: remote },
   },
   {
+    id: "pl-greenhouse-warehouse",
+    language: "pl", sector: "non-tech",
+    input: { kind: "url", value: "https://job-boards.greenhouse.io/maxcessinternational/jobs/5491859008" },
+    expected: {
+      contract: uop,
+      location: stated(/Fałkowo/i),
+      salary: { status: "ambiguous", match: /wynagrodzenie zasadnicze/i },
+    },
+  },
+  {
     id: "pl-pracuj",
     language: "pl", sector: "tech",
     input: { kind: "url", value: "https://www.pracuj.pl/praca/tester-manualny-testerka-manualna-krakow,oferta,1005247792" },
