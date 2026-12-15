@@ -1,10 +1,10 @@
 # Job X-Ray evaluation
 
-The golden dataset contains eight fixed synthetic vacancies and two public URL checks. It covers English and Polish, technical and non-technical roles, B2B and UoP, remote, hybrid and on-site work, four pay periods, ranges, missing pay and contradictory terms. The golden labels live separately from the Worker unit-test fixtures in [cases.ts](../eval/job-xray/cases.ts).
+The golden dataset contains eight fixed synthetic vacancies and three public URL checks. It covers English and Polish, technical and non-technical roles, B2B and UoP, remote, hybrid and on-site work, four pay periods, ranges, missing pay and contradictory terms. The golden labels live separately from the Worker unit-test fixtures in [cases.ts](../eval/job-xray/cases.ts).
 
 ## Run the evaluation
 
-Use Node 22 or later. To test the deployed API and both live URL sources, run:
+Use Node 22 or later. To test the deployed API and the live URL sources, run:
 
 ```bash
 JOB_XRAY_EVAL_ENDPOINT=https://approxmate.me/api/job-analysis pnpm eval:job-xray
@@ -37,6 +37,67 @@ Set `JOB_XRAY_EVAL_OUTPUT` to write a Markdown report. Reports show failed gates
 | Latency | Report nearest-rank p50 and p95 across HTTP 200 responses. Failed requests retain their individual timings. |
 
 The quality gates require 100% schema validity, 100% exact compensation on fixed text cases, at least 95% accuracy on critical fields overall, and zero unsupported critical facts or non-verbatim text quotes. Source grounding checks whether a quote appears in the source. Label accuracy checks the meaning of the selected quote for the fixture. The result describes this small labelled sample.
+
+## Production evaluation on 2026-12-15
+
+Measured against the deployed API at [`26643b8`](https://github.com/si13n/approx-mate/commit/26643b8f6460a4743d9a95d71ad42210d20663d1). Added a [public Polish warehouse posting](https://job-boards.greenhouse.io/maxcessinternational/jobs/5491859008) on Greenhouse. The source returned HTTP 200 on a direct request. The API matched the three labels for location, employment contract and ambiguous compensation with no quoted amount. The other fixtures and all quality gates stayed the same.
+
+All eight fixed EN/PL text cases passed, with 24/24 exact compensation checks and 113/113 verbatim quotes. Both Greenhouse and Lever returned analysis. The Pracuj case still returned `JOB_SOURCE_RESTRICTED`. Critical-field accuracy was 61/61 on successful responses and 61/69 across the entire suite. Overall schema and critical-field gates remain below threshold because they include the restricted source.
+
+| Case | Input | Language | Sector | HTTP | Time (ms) | Outcome |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| en-tech-hybrid | text | EN | tech | 200 | 11730 | All checks passed |
+| en-nontech-day-rate | text | EN | non-tech | 200 | 9647 | All checks passed |
+| en-nontech-salary-omitted | text | EN | non-tech | 200 | 10302 | All checks passed |
+| en-tech-conflicting-annual-pay | text | EN | tech | 200 | 8836 | All checks passed |
+| pl-tech-hourly-invoice | text | PL | tech | 200 | 9230 | All checks passed |
+| pl-nontech-monthly-gross | text | PL | non-tech | 200 | 9218 | All checks passed |
+| pl-tech-ambiguous-pay | text | PL | tech | 200 | 9188 | All checks passed |
+| pl-nontech-conflicting-location-mode | text | PL | non-tech | 200 | 10779 | All checks passed |
+| en-lever | url | EN | tech | 200 | 11202 | All checks passed |
+| pl-greenhouse-warehouse | url | PL | non-tech | 200 | 11083 | All checks passed |
+| pl-pracuj | url | PL | tech | 422 | 7014 | JOB_SOURCE_RESTRICTED |
+
+| Metric | Result |
+| --- | ---: |
+| URL analysis availability | 2/3 (66.7%) |
+| Critical-field accuracy on HTTP 200 responses | 61/61 (100.0%) |
+| Schema | 10/11 (90.9%) |
+| Contract | 9/10 (90.0%) |
+| Location | 10/11 (90.9%) |
+| Work mode | 9/10 (90.0%) |
+| Seniority | 8/9 (88.9%) |
+| Experience | 8/8 (100.0%) |
+| Salary status | 9/10 (90.0%) |
+| Salary amounts | 6/7 (85.7%) |
+| Salary currency | 6/7 (85.7%) |
+| Salary period | 6/7 (85.7%) |
+| Salary basis | 6/7 (85.7%) |
+| Contradictions | 8/8 (100.0%) |
+| required recall | 11/11 (100.0%) |
+| required precision | 11/11 (100.0%) |
+| preferred recall | 5/5 (100.0%) |
+| preferred precision | 5/5 (100.0%) |
+| benefits recall | 6/6 (100.0%) |
+| benefits precision | 6/6 (100.0%) |
+| risks recall | 1/1 (100.0%) |
+| risks precision | 1/1 (100.0%) |
+| Verbatim quotes | 113/113 (100.0%) |
+| Critical facts with evidence | 36/36 (100.0%) |
+| preferred absence | 3/3 (100.0%) |
+| benefits absence | 2/2 (100.0%) |
+| Source link | 2/3 (66.7%) |
+
+Successful-response latency (n=10): p50 9647 ms, p95 11730 ms.
+
+OpenAI cost: unavailable for this run.
+
+| Quality gate | Status | Result |
+| --- | --- | --- |
+| 100% valid responses | Fail | 10/11 (90.9%) |
+| 100% exact compensation terms on text fixtures | Pass | 24/24 (100.0%) |
+| At least 95% critical-field accuracy | Fail | 61/69 (88.4%) |
+| No unsupported critical facts or non-verbatim text quotes | Pass | 0 unsupported, 113/113 (100.0%) text quotes verified |
 
 ## Production evaluation on 2026-12-11
 
