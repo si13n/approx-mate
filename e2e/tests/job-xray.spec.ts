@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { jobXRayCopy } from '../../src/i18n/jobXRay'
 import { expect, test } from '../fixtures/app.fixture'
 import { richJobFixture } from '../../worker/jobAnalysisFixtures'
 
@@ -171,7 +172,8 @@ test('shows a grounded expanded result and its score breakdown on mobile', async
   await jobXRayPage.submitVacancy(richJobFixture.vacancy)
   const score = page.getByRole('region', { name: 'Offer Score' })
   await expect(score).toContainText(/100\s*\/ 100 · Very clear/)
-  await score.getByText('Score breakdown').click()
+  await score.getByText('Score breakdown').press('Enter')
+  await expect(score.getByText('Score breakdown')).toBeFocused()
   await expect(score.getByText('Role and requirements')).toBeVisible()
   await expect(score.getByText('25 / 25')).toBeVisible()
   const qualifications = page.getByRole('region', { name: 'Skills and qualifications' })
@@ -185,7 +187,12 @@ test('shows a grounded expanded result and its score breakdown on mobile', async
 
   await page.setViewportSize({ width: 1440, height: 900 })
   const scoreBox = (await score.boundingBox())!
-  const overviewBox = (await page.getByRole('region', { name: 'At a glance', exact: true }).boundingBox())!
+  const overview = page.getByRole('region', { name: 'At a glance', exact: true })
+  await expect(overview.getByRole('heading', { name: 'Clearly stated' })).toBeVisible()
+  await expect(overview).toContainText('16,000–20,000 PLN gross per month')
+  await expect(overview).toContainText('Private medical insurance')
+  await expect(overview.getByRole('heading', { name: 'To clarify' })).toHaveCount(0)
+  const overviewBox = (await overview.boundingBox())!
   const shareBox = (await page.getByRole('button', { name: 'Create share card' }).boundingBox())!
   expect(scoreBox.x).toBeLessThan(overviewBox.x)
   expect(overviewBox.x).toBeLessThan(shareBox.x)
@@ -199,6 +206,38 @@ test('shows a grounded expanded result and its score breakdown on mobile', async
   expect(source.y).toBe(analyze.y)
   expect(source.height).toBe(analyze.height)
 })
+
+for (const locale of [
+  { lang: 'en', analyze: 'Analyze offer', summary: 'At a glance', stated: 'Clearly stated', clarify: 'To clarify', pay: 'Pay details', mode: 'Work mode', hours: 'Hours and schedule', ambiguous: 'Unclear', conflict: 'Conflicting terms', missing: 'Not found', questions: 'Questions for the recruiter' },
+  { lang: 'pl', analyze: 'Analizuj ofertę', summary: 'W skrócie', stated: 'Jasno określono', clarify: 'Do wyjaśnienia', pay: 'Szczegóły wynagrodzenia', mode: 'Tryb pracy', hours: 'Godziny i grafik', ambiguous: 'Niejasne', conflict: 'Sprzeczne warunki', missing: 'Nie znaleziono', questions: 'Pytania do rekrutera' },
+  { lang: 'ua', analyze: 'Аналізувати пропозицію', summary: 'Коротко про вакансію', stated: 'Чітко зазначено', clarify: 'Потребує уточнення', pay: 'Деталі оплати', mode: 'Формат роботи', hours: 'Години й графік', ambiguous: 'Неясно', conflict: 'Суперечливі умови', missing: 'Не знайдено', questions: 'Запитання рекрутеру' },
+] as const) {
+  test(`summarizes stated and unresolved terms at 320 px in ${locale.lang}`, async ({ page, jobXRayPage }) => {
+    await page.setViewportSize({ width: 320, height: 844 })
+    await page.addInitScript(lang => localStorage.setItem('approxmate.language', lang), locale.lang)
+    const sample = richJobFixture.expected
+    await page.route('**/api/job-analysis', (route) => route.fulfill({ json: { analysis: {
+      ...sample,
+      salary: { status: 'ambiguous', evidence: ['Compensation is negotiable'] },
+      workMode: { status: 'conflict', evidence: ['Fully remote', 'On-site only'] },
+      details: { ...sample.details, facts: { ...sample.details.facts, hours: { status: 'not_mentioned', evidence: [] } } },
+    } } }))
+    await jobXRayPage.goto()
+    await page.getByLabel(jobXRayCopy[locale.lang].placeholder, { exact: true })
+      .fill('UoP contract in Kraków. Compensation is negotiable. Fully remote. On-site only. Private medical insurance.')
+    await page.getByRole('button', { name: locale.analyze, exact: true }).press('Enter')
+    const overview = page.getByRole('region', { name: locale.summary, exact: true })
+    await expect(overview.getByRole('heading', { name: locale.stated, exact: true })).toBeVisible()
+    await expect(overview.getByRole('heading', { name: locale.clarify, exact: true })).toBeVisible()
+    await expect(overview.getByRole('listitem')).toHaveText(['UoP contract', 'Kraków', 'Private medical insurance'])
+    for (const [label, status] of [[locale.pay, locale.ambiguous], [locale.mode, locale.conflict], [locale.hours, locale.missing]]) {
+      const term = overview.getByText(label, { exact: true })
+      await expect(term.locator('..').getByText(status, { exact: true })).toBeVisible()
+    }
+    await expect(page.getByRole('region', { name: locale.questions }).getByRole('listitem')).toHaveCount(3)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  })
+}
 
 test('previews and downloads a private PNG on mobile with parameter-free events', async ({ page, jobXRayPage }) => {
   await page.setViewportSize({ width: 390, height: 844 })
