@@ -1,11 +1,10 @@
-import type { JobAnalysisField, JobDetailField, JobDetailList } from "../lib/jobAnalysis"
+import type { JobDetailField, JobDetailList } from "../lib/jobAnalysis"
+import type { JobClarificationField } from "../lib/jobClarifications"
 import type { scoreCategories, scoreLabel } from "../lib/offerScore"
 import type { Lang } from "../types"
 
 type ContextField = Exclude<JobDetailField, "salaryCurrencyPeriod" | "salaryBasis">
 type ScoreCategory = typeof scoreCategories[number]
-type Question = Extract<JobAnalysisField, "salary" | "contract" | "workMode" | "location"> | "workArrangement" | "hours" | "hiring"
-
 interface JobResultCopy {
   score: string
   scoreHelp: string
@@ -14,14 +13,16 @@ interface JobResultCopy {
   categories: Record<ScoreCategory, string>
   labels: Record<ReturnType<typeof scoreLabel>, string>
   summary: string
-  noSummary: string
+  stated: string
+  toClarify: string
+  payDetails: string
   context: string
   fields: Record<ContextField, string>
   lists: Record<JobDetailList, string>
   qualifications: string
   contradictions: string
   questionsTitle: string
-  questions: Record<Question, string>
+  questions: Record<JobClarificationField, string>
 }
 
 export const jobResultCopy: Record<Lang, JobResultCopy> = {
@@ -33,7 +34,9 @@ export const jobResultCopy: Record<Lang, JobResultCopy> = {
     categories: { compensation: "Compensation and contract", role: "Role and requirements", conditions: "Working conditions", transparency: "Employer and hiring process", consistency: "Consistency" },
     labels: { veryClear: "Very clear", clear: "Clear", partial: "Partial", limited: "Limited", veryLimited: "Very limited" },
     summary: "At a glance",
-    noSummary: "Pay, contract and working terms need clarification.",
+    stated: "Clearly stated",
+    toClarify: "To clarify",
+    payDetails: "Pay details",
     context: "Role and employment details",
     fields: { variablePay: "Bonus or equity", seniority: "Seniority", experience: "Experience", workArrangement: "Office or remote arrangements", hours: "Hours and schedule", team: "Team and reporting", hiring: "Hiring process", start: "Start or probation" },
     lists: { required: "Required", preferred: "Nice to have", responsibilities: "Responsibilities", benefits: "Benefits", risks: "Conditions to review" },
@@ -58,7 +61,9 @@ export const jobResultCopy: Record<Lang, JobResultCopy> = {
     categories: { compensation: "Wynagrodzenie i umowa", role: "Rola i wymagania", conditions: "Warunki pracy", transparency: "Pracodawca i rekrutacja", consistency: "Spójność" },
     labels: { veryClear: "Bardzo jasna", clear: "Jasna", partial: "Częściowa", limited: "Ograniczona", veryLimited: "Bardzo ograniczona" },
     summary: "W skrócie",
-    noSummary: "Wynagrodzenie, umowa i warunki pracy wymagają doprecyzowania.",
+    stated: "Jasno określono",
+    toClarify: "Do wyjaśnienia",
+    payDetails: "Szczegóły wynagrodzenia",
     context: "Szczegóły stanowiska i zatrudnienia",
     fields: { variablePay: "Premia lub udziały", seniority: "Poziom stanowiska", experience: "Doświadczenie", workArrangement: "Zasady pracy zdalnej lub biurowej", hours: "Godziny i grafik", team: "Zespół i przełożony", hiring: "Proces rekrutacji", start: "Rozpoczęcie pracy lub okres próbny" },
     lists: { required: "Wymagane", preferred: "Mile widziane", responsibilities: "Obowiązki", benefits: "Benefity", risks: "Warunki do sprawdzenia" },
@@ -83,7 +88,9 @@ export const jobResultCopy: Record<Lang, JobResultCopy> = {
     categories: { compensation: "Оплата й договір", role: "Роль і вимоги", conditions: "Умови роботи", transparency: "Роботодавець і найм", consistency: "Узгодженість" },
     labels: { veryClear: "Дуже ясна", clear: "Ясна", partial: "Часткова", limited: "Обмежена", veryLimited: "Дуже обмежена" },
     summary: "Коротко про вакансію",
-    noSummary: "Оплата, договір та умови роботи потребують уточнення.",
+    stated: "Чітко зазначено",
+    toClarify: "Потребує уточнення",
+    payDetails: "Деталі оплати",
     context: "Деталі ролі та працевлаштування",
     fields: { variablePay: "Бонуси або частка", seniority: "Рівень посади", experience: "Досвід", workArrangement: "Офіс чи віддалена робота", hours: "Години й графік", team: "Команда й керівник", hiring: "Процес найму", start: "Початок роботи або випробувальний термін" },
     lists: { required: "Обов’язкові", preferred: "Бажані", responsibilities: "Обов’язки", benefits: "Переваги", risks: "Умови для перевірки" },

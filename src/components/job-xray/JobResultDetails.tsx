@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { jobResultCopy } from "../../i18n/jobResult"
 import { jobXRayCopy } from "../../i18n/jobXRay"
 import { jobDetailFields, type JobAnalysis, type JobDetails } from "../../lib/jobAnalysis"
+import { jobClarifications } from "../../lib/jobClarifications"
 import { scoreOffer } from "../../lib/offerScore"
 import type { Lang } from "../../types"
 
@@ -18,9 +19,19 @@ function QuoteList({ items }: { items: string[] }) {
 
 export function JobResultOverview({ analysis, lang, children }: { analysis: JobAnalysis; lang: Lang; children: ReactNode }) {
   const copy = jobResultCopy[lang]
+  const baseCopy = jobXRayCopy[lang]
   const score = scoreOffer(analysis)
-  const summary = [...new Set([analysis.salary, analysis.contract, analysis.workMode, analysis.location]
-    .flatMap((fact) => fact.status === "present" ? fact.evidence.slice(0, 1) : []))].slice(0, 3)
+  const clarifications = jobClarifications(analysis)
+  const facts = ["salary", "contract", "workMode", "location"] as const
+  const quotes = facts.flatMap((field) => {
+    const fact = analysis[field]
+    return fact.status === "present" && !clarifications.some((item) => item.field === field)
+      ? fact.evidence.slice(0, 1) : []
+  })
+  const benefit = analysis.details?.benefits[0]
+  if (benefit) quotes.splice(2, 0, benefit)
+  const summary = [...new Set(quotes)].slice(0, 3)
+  const clarificationLabels = { ...baseCopy.fields, ...copy.fields, salary: copy.payDetails }
 
   return (
     <div className="grid gap-3 tablet:grid-cols-3">
@@ -49,7 +60,25 @@ export function JobResultOverview({ analysis, lang, children }: { analysis: JobA
       </section>
       <section className={`${panel} bg-contract-uop`} aria-labelledby="offer-summary-heading">
         <h3 id="offer-summary-heading" className={title}>{copy.summary}</h3>
-        {summary.length > 0 ? <QuoteList items={summary} /> : <p className="mt-2 text-sm text-text-secondary">{copy.noSummary}</p>}
+        {summary.length > 0 && (
+          <div className="mt-3">
+            <h4 className="text-sm font-semibold">{copy.stated}</h4>
+            <QuoteList items={summary} />
+          </div>
+        )}
+        {clarifications.length > 0 && (
+          <div className="mt-3">
+            <h4 className="text-sm font-semibold">{copy.toClarify}</h4>
+            <dl className="mt-2 space-y-1.5 text-sm leading-5">
+              {clarifications.map(({ field, status }) => (
+                <div key={field} className="flex flex-wrap items-baseline justify-between gap-x-2">
+                  <dt>{clarificationLabels[field]}</dt>
+                  <dd className="text-text-secondary">{baseCopy.statuses[status]}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
       </section>
       {children}
     </div>

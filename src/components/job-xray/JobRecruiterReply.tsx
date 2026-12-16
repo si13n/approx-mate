@@ -4,6 +4,7 @@ import { jobXRayCopy } from "../../i18n/jobXRay"
 import { recruiterReplyCopy } from "../../i18n/recruiterReply"
 import { translations } from "../../i18n/translations"
 import type { JobAnalysis } from "../../lib/jobAnalysis"
+import { jobClarifications } from "../../lib/jobClarifications"
 import { jobAmountKinds, jobOfferCurrencies, jobOfferPeriods, type ConfirmedJobOffer } from "../../lib/jobOfferHandoff"
 import { clarifyRecruiterReply, negotiateRecruiterReply, readReplyTarget } from "../../lib/recruiterReply"
 import type { Lang } from "../../types"
@@ -15,23 +16,6 @@ const intents = ["clarify", "negotiate"] as const
 type ReplyIntent = typeof intents[number]
 type Draft = { template: string; text: string }
 
-function recruiterQuestions(analysis: JobAnalysis, lang: Lang): string[] {
-  const facts = analysis.details?.facts
-  if (!facts) return []
-
-  const resultCopy = jobResultCopy[lang]
-  return [
-    ...(analysis.salary.status !== "present" || facts.salaryCurrencyPeriod.status !== "present" || facts.salaryBasis.status !== "present" ? [resultCopy.questions.salary] : []),
-    ...(analysis.contract.status !== "present" ? [resultCopy.questions.contract] : []),
-    ...(analysis.workMode.status !== "present" ? [resultCopy.questions.workMode] : []),
-    ...(analysis.location.status !== "present" ? [resultCopy.questions.location] : []),
-    ...(facts.workArrangement.status !== "present" && analysis.workMode.status === "present"
-      && !analysis.workMode.evidence.some((quote) => /\b(?:on.?site|stacjonarn\w*)\b/i.test(quote)) ? [resultCopy.questions.workArrangement] : []),
-    ...(facts.hours.status !== "present" ? [resultCopy.questions.hours] : []),
-    ...(facts.hiring.status !== "present" ? [resultCopy.questions.hiring] : []),
-  ].slice(0, 5)
-}
-
 export function JobRecruiterReply({ analysis, offer, lang }: {
   analysis: JobAnalysis
   offer?: ConfirmedJobOffer
@@ -40,7 +24,7 @@ export function JobRecruiterReply({ analysis, offer, lang }: {
   const copy = recruiterReplyCopy[lang]
   const offerCopy = jobXRayCopy[lang].offer
   const t = translations[lang]
-  const questions = recruiterQuestions(analysis, lang)
+  const questions = jobClarifications(analysis).map(({ field }) => jobResultCopy[lang].questions[field])
   const [intent, setIntent] = useState<ReplyIntent>("clarify")
   const [amount, setAmount] = useState("")
   const [currencyChoice, chooseCurrency] = useState<string>()
