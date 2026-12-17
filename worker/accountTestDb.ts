@@ -10,8 +10,13 @@ export function createAccountTestDb() {
     sqlite.exec(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"))
   }
 
+  return { sqlite, database: asAccountTestDatabase(sqlite) }
+}
+
+// Accept an opened backup as well as a fresh test database. Test-only adapter.
+export function asAccountTestDatabase(sqlite: import("node:sqlite").DatabaseSync): D1Database {
   // Use SQLite for the same statements and transaction boundaries as the D1 handlers.
-  const database = {
+  return {
     prepare(query: string) {
       return {
         bind(...values: SQLInputValue[]) {
@@ -37,6 +42,4 @@ export function createAccountTestDb() {
       }
     },
   } as unknown as D1Database
-
-  return { sqlite, database }
 }
