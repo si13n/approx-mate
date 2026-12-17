@@ -1,3 +1,4 @@
+import { accountDeletePath, getAccountDeleteResponse, type AccountDeleteEnv } from "./accountDelete"
 import { getAccountComparisonDelete, isAccountComparisonDeleteRequest, type AccountComparisonDeleteEnv } from "./accountComparisonDelete"
 import { getAccountComparisonReads, isAccountComparisonReadPath } from "./accountComparisonReads"
 import { getAccountSessionResponse } from "./accountSessions"
@@ -28,6 +29,10 @@ export default {
       return getAccountSessionResponse(request, env.ACCOUNT_DB)
     }
 
+    if (url.pathname === accountDeletePath) {
+      return getAccountDeleteResponse(request, env)
+    }
+
     if (isAccountComparisonDeleteRequest(request)) {
       return getAccountComparisonDelete(request, env)
     }
@@ -53,4 +58,4 @@ export default {
 
     return env.ASSETS.fetch(request)
   },
-} satisfies ExportedHandler<Env & JobAnalysisEnv & GoogleAccountEnv & AccountComparisonDeleteEnv>
+} satisfies ExportedHandler<Env & JobAnalysisEnv & GoogleAccountEnv & AccountComparisonDeleteEnv & AccountDeleteEnv>

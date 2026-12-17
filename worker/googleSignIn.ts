@@ -18,7 +18,7 @@ export const googleCallbackPath = "/api/account/google/callback"
 const googleIssuer = "https://accounts.google.com"
 const stateCookie = "__Host-approxmate-oauth"
 const transactionLifetimeSeconds = 5 * 60
-const clearState = accountCookie(stateCookie, "", 0)
+export const clearGoogleSignInCookie = accountCookie(stateCookie, "", 0)
 
 function configuredOrigin(value: string | undefined): string | undefined {
   if (!value) return
@@ -96,7 +96,7 @@ export async function getGoogleSignInResponse(request: Request, env: GoogleAccou
   if (!state || url.searchParams.getAll("state").length !== 1 || url.searchParams.get("state") !== state) {
     return accountJson("sign-in-failed", 400)
   }
-  const finished = { "Set-Cookie": clearState }
+  const finished = { "Set-Cookie": clearGoogleSignInCookie }
   let transaction: { code_verifier: string; nonce: string } | null
   try {
     transaction = await db.prepare(
@@ -122,7 +122,7 @@ export async function getGoogleSignInResponse(request: Request, env: GoogleAccou
 
   try {
     const session = await createAccountSession(request, db, { issuer: googleIssuer, subject })
-    return redirect(origin + "/compare", [clearState, session])
+    return redirect(origin + "/compare", [clearGoogleSignInCookie, session])
   } catch {
     return accountJson("unavailable", 503, finished)
   }
