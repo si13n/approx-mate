@@ -149,8 +149,8 @@ export function DecisionResults(props: DecisionResultsProps) {
           t={props.t}
         />
       </div>
-      <Button size="lg" className="w-full" disabled={!Number.isFinite(props.amount) || props.amount <= 0}
-        leadingIcon={<img src={compareIcon} alt="" className="size-5 brightness-0 invert" />}
+      <Button className="max-w-full self-end" disabled={!Number.isFinite(props.amount) || props.amount <= 0}
+        leadingIcon={<img src={compareIcon} alt="" className="size-4 shrink-0 brightness-0 invert" />}
         onClick={openComparison}>
         {comparison.compareBoth}
       </Button>
