@@ -16,7 +16,7 @@ export interface EvalCase {
   id: string
   language: "en" | "pl"
   sector: "tech" | "non-tech"
-  input: { kind: "text" | "url"; value: string }
+  input: { kind: "text"; value: string } | { kind: "url"; value: string; expectRestriction?: boolean }
   expected: {
     salary?: SalaryExpectation
     contract?: FactExpectation
@@ -176,7 +176,7 @@ export const cases: readonly EvalCase[] = [
   {
     id: "pl-pracuj",
     language: "pl", sector: "tech",
-    input: { kind: "url", value: "https://www.pracuj.pl/praca/tester-manualny-testerka-manualna-krakow,oferta,1005247792" },
+    input: { kind: "url", expectRestriction: true, value: "https://www.pracuj.pl/praca/tester-manualny-testerka-manualna-krakow,oferta,1005247792" },
     expected: {
       salary: { status: "present", amounts: [6500, 8500], currency: pln, period: monthly, basis: gross },
       contract: uop, location: krakow, workMode: hybrid, seniority: stated(/specjalist|mid|regular/i),
