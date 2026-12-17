@@ -8,7 +8,7 @@ Cloudflare D1 will hold accounts and server-side sessions alongside the existing
 
 ## Worker contract
 
-- The optional `ACCOUNT_DB` binding uses the database with both account migrations under `migrations/`. The existing production configuration has no account binding.
+- The optional `ACCOUNT_DB` binding uses the database with the account migrations under `migrations/`. The existing production configuration has no account binding.
 - `GET /api/account/session` reports `signed-in`, `signed-out` or `unavailable`. It sends no account identifier. With a binding and no valid session it reports `signed-out`.
 - `POST /api/account/logout` accepts the app's exact origin. It revokes the presented session and clears the cookie, including when the session was already expired or absent. A storage error returns `503` so the user can retry logout.
 - Account responses are private and marked `no-store`. The Worker stores the SHA-256 digest of an opaque 32-byte token encoded as unpadded base64url. Session expiry is an absolute Unix time in milliseconds.
@@ -36,7 +36,7 @@ A recently issued app session (less than five minutes old) is required. The serv
 
 One SQL DELETE statement checks the current session token hash and freshness in its predicate and deletes the owned account. Existing D1 foreign keys cascade to all its app sessions and owned comparisons, including expired session rows. Success returns `200 {"status":"deleted"}` and clears the app session and current OAuth browser binding cookies. A database failure returns 503 without clearing either cookie. All responses are private and no-store.
 
-This does not delete the user's Google account, end their Google or Cloudflare Access sessions, erase local browser data/downloads, or remove records from D1 recovery history. Signing in again creates a new empty ApproxMate account; independent pending sign-ins are not account-bound and can create a new account. No account-delete UI is exposed. Keep the flag unset until explicit confirmation UX, stronger reauthentication evaluation and isolated recovery reconciliation have been verified.
+This does not delete the user's Google account, end their Google or Cloudflare Access sessions, erase local browser data/downloads, or remove records from D1 recovery history. Signing in again creates a new empty ApproxMate account; independent pending sign-ins are not account-bound and can create a new account. No account-delete UI is exposed. Keep the flag unset until explicit confirmation UX, stronger reauthentication evaluation and isolated remote recovery reconciliation have been verified. The [local recovery rehearsal](./ACCOUNT_RECOVERY.md) uses synthetic SQLite backups and does not establish remote recovery safety.
 
 Before exposing sign-in publicly, add the localized sign-in entry and error recovery, rate-limit sign-in, and schedule expired-session cleanup. Verify account ownership with two accounts for comparison reads, writes, export and deletion before enabling cloud storage.
 
