@@ -6,6 +6,7 @@ import { AppShell } from "../components/AppShell"
 import { Footer } from "../components/Footer"
 import { Header } from "../components/Header"
 import { CompareOfferCard } from "../components/compare/CompareOfferCard"
+import { MarketBenchmark } from "../components/compare/MarketBenchmark"
 import { SavedComparisons } from "../components/compare/SavedComparisons"
 import { TaxProfileModal } from "../components/tax-profile/TaxProfileModal"
 import { Button } from "../components/ui/Button"
@@ -47,6 +48,7 @@ export function ComparePage({ initialOffer, jobOffer }: {
     setHasOfferInput(true)
     setOffers((previous) => ({ ...previous, [slot]: offer }))
   }
+  const [benchmarkRevision, setBenchmarkRevision] = useState(0)
   const [taxProfileOpen, setTaxProfileOpen] = useState(false)
   const { profile, updateProfile } = useTaxProfile()
   const { rates, effectiveDate } = useExchangeRates()
@@ -135,7 +137,9 @@ export function ComparePage({ initialOffer, jobOffer }: {
             <CompareOfferCard title={c.offerA} offer={offerA} estimate={estimateA} onChange={(offer) => updateOffer("A", offer)} t={t} c={c} />
             <CompareOfferCard title={c.offerB} offer={offerB} estimate={estimateB} onChange={(offer) => updateOffer("B", offer)} t={t} c={c} />
           </div>
+          <MarketBenchmark key={benchmarkRevision} offers={offers} lang={lang} />
           <SavedComparisons lang={lang} offers={offers} canSave={delta !== null} onOpen={(saved) => {
+            setBenchmarkRevision(revision => revision + 1)
             setHasOfferInput(false)
             setOffers(saved)
             requestAnimationFrame(() => summaryHeading.current?.focus())
