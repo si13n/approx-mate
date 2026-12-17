@@ -1,8 +1,42 @@
 # ApproxMate
 
-Poland-focused salary calculator for comparing B2B and UoP compensation.
+Open-source, Poland-focused job and compensation decision platform. ApproxMate helps candidates estimate B2B and UoP take-home pay, compare offers, understand job descriptions and assess CV fit before making career decisions.
 
-Production: [approxmate.me](https://approxmate.me)
+Production: [approxmate.me](https://approxmate.me) · [Roadmap](https://github.com/si13n/approx-mate/issues/15) · [About the project](https://approxmate.me/about)
+
+## Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React 19, TypeScript 5, Vite 8, Tailwind CSS 4 and custom CSS; responsive single-page application with EN, PL and UA localization |
+| Browser capabilities | Web Storage (localStorage for saved comparisons and preferences, sessionStorage for current drafts and handoffs), Canvas API for downloadable PNG share cards, JSON import/export |
+| Backend and hosting | Cloudflare Workers (TypeScript / workerd), Workers Static Assets, Wrangler 4, Workers Rate Limiting API |
+| AI | OpenAI Responses API with Structured Outputs, used for Job X-Ray and CV Match; deterministic TypeScript rules handle compensation and Offer Score |
+| Data | National Bank of Poland (NBP) exchange rates, versioned Polish tax rules and verified historical Statistics Poland (GUS) salary references |
+| Identity and persistence | Google OpenID Connect via openid-client 6, Cloudflare D1 (SQL / SQLite); optional account infrastructure, currently gated and verified in isolated staging. Public production workflows remain anonymous; saved comparisons stay browser-local. |
+| Analytics | Google Analytics 4 (GA4), with documented privacy-safe product events |
+| Development and QA | Node.js 22 in CI, pnpm, TypeScript compiler, Vitest 2, Playwright (Chromium), GitHub Actions; local SQLite integration tests and Wrangler local Worker / dry-run checks |
+| Version control and delivery | Git, GitHub Issues and pull requests, GitHub Actions verification, Cloudflare Workers deployment |
+
+Library version numbers describe the major versions declared in [package.json](./package.json); exact dependency resolution is in [pnpm-lock.yaml](./pnpm-lock.yaml).
+
+## Architecture
+
+ApproxMate is a modular monolith: the React frontend and Worker API share TypeScript domain models in a single repository. Tax calculations and core comparison logic run deterministically in the browser. The Worker serves the built application, retrieves exchange rates, validates vacancy sources, calls OpenAI and hosts gated account APIs. No account is required for public calculations or job analysis.
+
+| Path | Responsibility |
+| --- | --- |
+| `src/pages/`, `src/components/` | Pages, reusable UI and responsive interaction |
+| `src/lib/`, `src/config/` | Compensation engine, comparisons, job artifacts, benchmarks and tax configuration |
+| `src/i18n/` | English, Polish and Ukrainian UI copy |
+| `worker/` | Worker HTTP routes, AI integration, exchange rates and account services |
+| `migrations/` | D1 account and comparison schema |
+| `e2e/`, `eval/` | Browser regression tests and labelled Job X-Ray evaluation |
+| `docs/` | Calculation methodology, account privacy/recovery, benchmarks and analytics documentation |
+
+## How the project is developed
+
+ApproxMate is an MIT-licensed experiment in an autonomous software factory. Scheduled AI-assisted development cycles work through the public roadmap: clarify the next issue, plan and implement a small change, verify it, open a pull request, and merge only after successful checks. The human owner sets the product direction, architecture and design, prioritizes the roadmap and reviews feedback and defects. See [the project description](https://approxmate.me/about) and [the public roadmap](https://github.com/si13n/approx-mate/issues/15).
 
 ## Current functionality
 
@@ -14,7 +48,7 @@ Production: [approxmate.me](https://approxmate.me)
 - Annual take-home comparison for two B2B or UoP offers, with paid leave and unbilled B2B days. Calculator’s **Compare B2B and UoP** transfers both current estimates to the two editable Compare slots without putting salary values in the URL. Saved comparisons are not replaced.
 - Optional [historical market benchmarks](./docs/MARKET_BENCHMARKS.md) for UoP offers in PLN, using verified Statistics Poland occupation survey (October 2024) and national economy register figures (June 2026).
 - Comparisons can be saved in one click, reopened, and deleted in the same browser. New entries are labelled with the two offer amounts, currencies, and pay periods. Reopened estimates use the current tax profile, rules and exchange rates. Download the saved offer inputs as JSON or import a previous ApproxMate export from Saved comparisons. See [Saved comparison data](./docs/SAVED_COMPARISONS.md) for the file format and planned private sync.
-- Recruiter message generator.
+- Recruiter message generator, editable clarification and negotiation replies, and privacy-safe Job X-Ray PNG share cards.
 - EN, PL, and UA interfaces.
 - Tax profile saved locally in the browser.
 
@@ -36,6 +70,8 @@ The regular test suite uses a mocked provider. Run the opt-in [Job X-Ray evaluat
 
 ## Development
 
+Use Node.js 22 (the GitHub Actions version), with pnpm enabled through Corepack or installed separately.
+
 ```bash
 pnpm install
 pnpm dev              # http://localhost:5173
@@ -45,12 +81,15 @@ pnpm cf:dev           # local Worker at http://localhost:8787
 Checks:
 
 ```bash
-pnpm test:run
-pnpm type-check
-pnpm build
+pnpm type-check       # TypeScript
+pnpm test:run         # Vitest
+pnpm build            # production bundle
+pnpm exec playwright install chromium
+pnpm test:e2e         # Playwright against the local Worker
+pnpm cf:dry-run       # Worker deployment validation, without deploying
 ```
 
-Deploy to Cloudflare Workers with `pnpm deploy`.
+Deploy to Cloudflare Workers with `pnpm deploy` when you have the appropriate deployment access. For the isolated account environment, follow the [staging and account configuration](./docs/ACCOUNT_SESSIONS.md); do not attach the staging database or enable private account flags on production. [Recovery rehearsal](./docs/ACCOUNT_RECOVERY.md) documents the remaining rollout gates.
 
 ## Tax model
 
