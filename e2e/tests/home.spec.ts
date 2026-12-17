@@ -81,3 +81,70 @@ test('opening Calculator with no stored home scenario uses its defaults', async 
   await expect(calculatorPage.currencySelect).toHaveValue('USD')
   await expect(calculatorPage.grossMode).not.toBeChecked()
 })
+
+test('uses a consistent responsive homepage type scale and section gaps in every language', async ({ page }) => {
+  for (const lang of ['en', 'pl', 'ua']) {
+    await page.goto('/')
+    await page.locator('#language-select').selectOption(lang)
+    for (const width of [320, 390, 768, 1440, 1680]) {
+      await page.setViewportSize({ width, height: width < 768 ? 844 : 938 })
+      await page.evaluate(() => document.fonts.ready)
+      const input = page.locator('.home-amount__value')
+      await page.locator('.new-home-salary-slider').press('End')
+      await expect(input).toHaveValue(/^100\s000$/)
+      const layout = await page.evaluate(() => {
+        const get = (selector: string) => document.querySelector<HTMLElement>(selector)!
+        const box = (selector: string) => get(selector).getBoundingClientRect()
+        const hero = box('.home-hero')
+        const controls = box('.home-calculator-controls')
+        const result = box('.home-result')
+        const main = box('.home-result__main')
+        const assumptions = box('.home-result__assumptions')
+        const selectors = ['.home-hero__title', '.home-hero__subtitle', '.home-amount__value', '.home-amount__unit',
+          '.home-slider__labels', '.home-result__lead', '.home-result__value', '.home-result__currency',
+          '.home-result__assumptions', '.home-result__cta']
+        const fontSizes = new Set(selectors.map(selector => getComputedStyle(get(selector)).fontSize))
+        return {
+          gaps: [controls.top - hero.bottom, result.top - controls.bottom],
+          widths: [hero.width, controls.width, result.width],
+          resultGap: assumptions.top - main.bottom,
+          equalNumbers: getComputedStyle(get('.home-amount__value')).fontSize === getComputedStyle(get('.home-result__value')).fontSize,
+          typeSizes: fontSizes.size,
+          overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          clipped: selectors.filter(selector => {
+            const element = get(selector)
+            if (element instanceof HTMLInputElement) {
+              const canvas = document.createElement('canvas').getContext('2d')!
+              const style = getComputedStyle(element)
+              canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+              return canvas.measureText(element.value).width > element.clientWidth + 1
+            }
+            const range = document.createRange()
+            range.selectNodeContents(element)
+            const bounds = range.getBoundingClientRect()
+            return bounds.left < -1 || bounds.right > document.documentElement.clientWidth + 1
+          }),
+          ctaHeight: box('.home-result__cta').height,
+          sliderHeight: box('.new-home-salary-slider').height,
+        }
+      })
+      expect(layout.gaps[0]).toBeCloseTo(layout.gaps[1], 0)
+      expect(layout.gaps[0]).toBe(width < 768 ? 24 : 32)
+      expect(layout.widths[0]).toBeCloseTo(layout.widths[1], 0)
+      expect(layout.widths[1]).toBeCloseTo(layout.widths[2], 0)
+      expect(layout.resultGap).toBeCloseTo(8, 0)
+      expect(layout.equalNumbers).toBe(true)
+      expect(layout.typeSizes).toBeLessThanOrEqual(width >= 1200 ? 4 : 3)
+      expect(layout.overflow).toBe(false)
+      expect(layout.clipped).toEqual([])
+      expect(layout.ctaHeight).toBeGreaterThanOrEqual(44)
+      expect(layout.sliderHeight).toBeGreaterThanOrEqual(44)
+      await input.focus()
+      await expect(input).toBeFocused()
+      await page.locator('.new-home-salary-slider').press('Home')
+      await expect(input).toHaveValue('5000')
+      await page.locator('.home-result__cta').focus()
+      await expect(page.locator('.home-result__cta')).toBeFocused()
+    }
+  }
+})

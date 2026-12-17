@@ -14,6 +14,7 @@ import type { Translation } from "../../i18n/translations"
 import { fmt, fromPLN } from "../../lib/formatting"
 import type { Currency, InputType, Lang, SalaryInputPeriod } from "../../types"
 import { OfferResultCard } from "./OfferResultCard"
+import { RecruiterMessage } from "./RecruiterMessage"
 import { Button } from "../ui/Button"
 import compareIcon from "../../assets/job-xray/compare.svg"
 
@@ -35,6 +36,9 @@ interface DecisionResultsProps {
   lang: Lang
   hoursPerMonth: number
   t: Translation
+  recruiterMessage: string
+  copied: boolean
+  onCopy: () => void
 }
 
 export function DecisionResults(props: DecisionResultsProps) {
@@ -149,11 +153,20 @@ export function DecisionResults(props: DecisionResultsProps) {
           t={props.t}
         />
       </div>
-      <Button className="max-w-full self-end" disabled={!Number.isFinite(props.amount) || props.amount <= 0}
-        leadingIcon={<img src={compareIcon} alt="" className="size-4 shrink-0 brightness-0 invert" />}
-        onClick={openComparison}>
-        {comparison.compareBoth}
-      </Button>
+      <div className="flex min-w-0 flex-col items-stretch gap-4 desktop:flex-row desktop:items-start">
+        <div className="min-w-0 flex-1">
+          <RecruiterMessage message={props.recruiterMessage} copied={props.copied} onCopy={props.onCopy} t={t} />
+        </div>
+        <Button
+          variant="gradient"
+          className="max-w-full shrink-0 self-end rounded-[10px] desktop:self-start"
+          disabled={!Number.isFinite(props.amount) || props.amount <= 0}
+          leadingIcon={<img src={compareIcon} alt="" className="size-4 shrink-0 brightness-0 invert" />}
+          onClick={openComparison}
+        >
+          {comparison.compareBoth}
+        </Button>
+      </div>
       {handoffFailed && <p role="alert" className="text-sm text-danger">{comparison.handoffError}</p>}
     </section>
   )

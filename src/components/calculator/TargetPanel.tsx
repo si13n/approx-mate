@@ -246,18 +246,18 @@ export function TargetPanel(props: TargetPanelProps) {
         </div>
       </div>
 
-      <div>
-        <div className="flex items-center justify-between gap-3">
+      <div data-tax-profile className="rounded-card border border-primary-border/60 bg-primary-subtle p-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
           <h3 className="text-sm font-semibold text-text-primary tablet:text-[15px]">
             {props.t.taxProfile}
           </h3>
-          <Button variant="ghost" onClick={props.onEditProfile} className="shrink-0">
+          <Button variant="ghost" onClick={props.onEditProfile} className="max-w-full px-0 text-left">
             <span className="underline decoration-dashed underline-offset-4">
               {props.t.editTaxProfile}
             </span>
           </Button>
         </div>
-        <p className="text-[10px] leading-4 text-text-secondary min-[360px]:text-[11px] desktop:text-xs">
+        <p className="text-xs leading-5 text-text-secondary">
           {rateLabel} · {zusLabel} · {uopLabel}
           {props.profile.uop.ppkEnabled ? " · PPK" : ""}
         </p>
