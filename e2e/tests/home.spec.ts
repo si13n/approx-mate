@@ -7,6 +7,17 @@ for (const viewport of [
   test.describe(`Home calculator at ${viewport.width}px`, () => {
     test.use({ viewport })
 
+    test('fits the Polish label and arrow inside the calculator button', async ({ homePage, page }) => {
+      await page.addInitScript(() => localStorage.setItem('approxmate.language', 'pl'))
+      await homePage.goto()
+      const action = page.getByRole('button', { name: 'Zobacz szczegółowe obliczenia' })
+      await expect(action).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      expect(await action.evaluate(button => button.scrollWidth <= button.clientWidth)).toBe(true)
+      await action.press('Enter')
+      await expect(page).toHaveURL(/\/calculator$/)
+    })
+
     test('updates the preview and carries the maximum slider value into Calculator', async ({
       calculatorPage,
       homePage,
