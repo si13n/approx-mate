@@ -84,7 +84,7 @@ test('imports compensation into both slots without replacing the other on mobile
   async function importOffer(slot: 'A' | 'B', amount: string) {
     await jobXRayPage.goto()
     await jobXRayPage.submitVacancy(richJobFixture.vacancy)
-    await page.getByText('Confirm compensation', { exact: true }).click()
+    await page.getByRole('button', { name: 'Use salary' }).click()
     await page.getByRole('button', { name: amount, exact: true }).click()
     await page.getByRole('combobox', { name: 'Currency', exact: true }).selectOption('PLN')
     await page.getByRole('combobox', { name: 'Salary period', exact: true }).selectOption('month')
