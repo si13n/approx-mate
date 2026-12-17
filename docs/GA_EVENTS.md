@@ -21,6 +21,10 @@ Events are sent through `src/lib/analytics.ts`.
 | `job_xray_analysis_completed` | The Job X-Ray API returns a valid analysis | none |
 | `job_xray_card_preview_opened` | The share card dialog is opened | none |
 | `job_xray_card_download_requested` | The PNG download link is activated | none |
+| `comparison_completed` | First valid two-offer result following an offer edit or explicit Calculator/Job X-Ray handoff during the current Compare page visit. Restored drafts and opening saved comparisons alone do not trigger it. | none |
+| `comparison_saved` | Each successful explicit local save in Compare. Import and failed saves do not trigger it. | none |
+
+These counts measure page visits that produce a comparison and successful save actions. Repeated edits within a visit are not counted again. The events use the existing GA4 configuration and add no comparison-specific parameters.
 
 Privacy rules:
 
@@ -29,3 +33,4 @@ Privacy rules:
 - Quick-scenario events contain only the fixed preset label, such as `$5k net`.
 - Vacancy text and URLs are not sent by this analytics module.
 - Offer scores and share card contents are not sent.
+- Comparison events do not include offer inputs, tax results, saved IDs, names, CV or vacancy content.

@@ -25,6 +25,7 @@ test('previews a downloaded comparison, confirms once and restores it after relo
   const context = await browser.newContext()
   try {
     const restored = await context.newPage()
+    await restored.route('https://www.googletagmanager.com/**', route => route.abort())
     await restored.goto(new URL('/compare', page.url()).href)
     const saved = restored.getByRole('region', { name: 'Saved comparisons' })
     const start = saved.getByRole('button', { name: 'Import JSON' })
@@ -46,6 +47,10 @@ test('previews a downloaded comparison, confirms once and restores it after relo
     await confirm.focus()
     await restored.keyboard.press('Enter')
     await expect(saved.getByRole('status')).toHaveText('Comparisons imported: 1.')
+    const comparisonEvents = await restored.evaluate(() => (window.dataLayer ?? [])
+      .map(event => Array.from(event as ArrayLike<unknown>))
+      .filter(([type, name]) => type === 'event' && typeof name === 'string' && name.startsWith('comparison_')))
+    expect(comparisonEvents).toEqual([])
     await expect(start).toBeFocused()
     await expect(restored.getByRole('spinbutton', { name: 'Gross amount' })).toBeEmpty()
     await restored.reload()
