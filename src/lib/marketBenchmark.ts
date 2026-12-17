@@ -10,9 +10,17 @@ export const benchmarkSource = {
   acquired: "2026-12-17",
 } as const
 
+// Separate monthly register survey; the population is not the 2024 occupation sample.
+export const registerBenchmarkSource = {
+  url: "https://stat.gov.pl/en/topics/labour-market/working-employed-wages-and-salaries-cost-of-labour/distribution-of-wages-and-salaries-in-the-national-economy-in-june-2026,25,30.html",
+  period: "2026-06",
+  published: "2026-12-02",
+  acquired: "2026-12-17",
+} as const
+
 type Benchmark = { median: number; mean?: number; central80?: readonly [number, number] }
 
-export const marketBenchmarks = {
+export const occupationBenchmarks = {
   national: { median: 7404.69, mean: 8944.79, central80: [4561.52, 14350.90] },
   software: { median: 13900, mean: 15629.51 },
   ictManagers: { median: 19714.50, mean: 21489.76 },
@@ -27,7 +35,18 @@ export const marketBenchmarks = {
   textile: { median: 4963.02 },
 } as const satisfies Record<string, Benchmark>
 
+export const registerBenchmarks = {
+  national2026: { median: 7574.76 },
+  smallEmployer2026: { median: 4806 },
+  largeEmployer2026: { median: 8700 },
+} as const satisfies Record<string, Benchmark>
+
+export const marketBenchmarks = { ...registerBenchmarks, ...occupationBenchmarks }
 export type BenchmarkGroup = keyof typeof marketBenchmarks
+
+export function isRegisterBenchmark(group: BenchmarkGroup): boolean {
+  return Object.prototype.hasOwnProperty.call(registerBenchmarks, group)
+}
 
 export function getBenchmark(group: BenchmarkGroup): Benchmark {
   return marketBenchmarks[group]

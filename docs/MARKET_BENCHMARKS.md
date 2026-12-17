@@ -1,6 +1,6 @@
 # Market benchmarking — first reference
 
-Compare includes an optional, local historical salary reference. Select a matching occupational group for each offer. Each selection is explicit and resets when a saved comparison is opened. No classification is inferred from vacancy text, and the benchmark does not change the tax estimate, saved offer format or analytics.
+Compare includes an optional, local historical salary reference. Select a relevant benchmark for each offer: a historical occupational group or the separate national economy register survey. Each selection is explicit and resets when a saved comparison is opened. No classification is inferred from vacancy text, and the benchmark does not change the tax estimate, saved offer format or analytics.
 
 ## Source and coverage
 
@@ -9,7 +9,13 @@ Compare includes an optional, local historical salary reference. Select a matchi
 - Survey sample: about 807,900 employees across about 33,000 entities with at least 10 employed persons. Full-time equivalents, national coverage, all seniority levels. Total gross earnings include additional remuneration components.
 - [GUS reuse conditions](https://bip.stat.gov.pl/en/contact-with-the-office/reuse-of-public-sector-information/): source, creation/acquisition dates and processing are disclosed in the UI and here. GUS does not take responsibility for our calculations.
 
-The 12 references in `src/lib/marketBenchmark.ts` are transcribed from the report's narrative: one national reference, six higher-median occupational groups and five lower-median groups. This is intentionally a limited catalogue, not a representative selection of all occupations. The detailed table workbook could not be retrieved in this environment. Missing group means and ranges are omitted. Only the national 10th/90th percentile interval is displayed.
+The 12 occupation-survey references in `src/lib/marketBenchmark.ts` are transcribed from the report's narrative: one national reference, six higher-median occupational groups and five lower-median groups. This is intentionally a limited catalogue, not a representative selection of all occupations. The detailed table workbook could not be retrieved in this environment. Missing group means and ranges are omitted. Only the national 10th/90th percentile interval is displayed.
+
+## Separate national economy register survey — June 2026
+
+[Statistics Poland, Distribution of wages and salaries in the national economy in June 2026](https://stat.gov.pl/en/topics/labour-market/working-employed-wages-and-salaries-cost-of-labour/distribution-of-wages-and-salaries-in-the-national-economy-in-june-2026,25,30.html), published 2 December 2026, consulted 17 December 2026. Directly verified on both the official Polish and English release pages: median PLN 7,574.76 nationally, PLN 4,806 at entities with 9 or fewer employed persons, and PLN 8,700 at entities with at least 1,000 employed persons. These are the two size extremes published in the release overview; no intermediate sizes are inferred.
+
+The [GUS Statistical Atlas, p. 20](https://stat.gov.pl/files/gfx/portalinformacyjny/pl/defaultaktualnosci/5501/55/1/1/atlas_stat_polski_prac_w_gosp_nar.pdf#page=20) describes this as a register survey using ZUS and Ministry of Finance records, covering wages paid in a given month for employment/service relationships. Unlike the 2024 occupation survey, it includes small entities. It is not a measurement of current advertised offers, nor a role, city, seniority or B2B rate. No direct trend comparison is justified between these different populations. The full XLSX and release PDF were not retrievable in this environment, so means and deciles not verified against the primary release are omitted. Each reference has a visible period and population; both releases are linked separately. The values are snapshots, not automatically refreshed.
 
 ## Comparison rules
 
