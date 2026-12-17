@@ -24,7 +24,7 @@ export function RecommendedNext({ page, lang }: { page: keyof typeof pageFeature
   const copy = siteCopy[lang]
   const t = translations[lang]
   return (
-    <section className="recommended-next" aria-labelledby={headingId}>
+    <section className={`recommended-next recommended-next--${page}`} aria-labelledby={headingId}>
       <div className="recommended-next__heading">
         <h2 id={headingId}>{copy.recommended.heading}</h2>
       </div>

@@ -52,3 +52,6 @@
   .recommendation-card__preview { gap: 8px; }
   .recommendation-card__preview dl { padding-inline: 8px; }
 }
+
+/* Calculator workspace already supplies the section gap. */
+.recommended-next--calculator { margin-top: 0; padding-top: 16px; }

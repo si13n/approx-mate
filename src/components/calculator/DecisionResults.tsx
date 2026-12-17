@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { jobXRayCopy } from "../../i18n/jobXRay"
 import { compareTranslations } from "../../i18n/compare"
-import { compareCalculatorOffer } from "../../lib/compareOfferHandoff"
-import type { OfferContract } from "../../lib/compareOffers"
+import { compareCalculatorOffers } from "../../lib/compareOfferHandoff"
+import type { OfferCompensation, OfferContract } from "../../lib/compareOffers"
 import { fromMonthlyAmount } from "../../lib/salaryPeriod"
 import { getTaxRules, type TaxProfile } from "../../config/tax"
 import { formatRateDate } from "../../lib/exchangeRates"
@@ -14,7 +14,8 @@ import type { Translation } from "../../i18n/translations"
 import { fmt, fromPLN } from "../../lib/formatting"
 import type { Currency, InputType, Lang, SalaryInputPeriod } from "../../types"
 import { OfferResultCard } from "./OfferResultCard"
-import { RecruiterMessage } from "./RecruiterMessage"
+import { Button } from "../ui/Button"
+import compareIcon from "../../assets/job-xray/compare.svg"
 
 export interface Results {
   b2b: B2BCalculationResult
@@ -33,14 +34,12 @@ interface DecisionResultsProps {
   rateDate: string
   lang: Lang
   hoursPerMonth: number
-  recruiterMessage: string
-  copied: boolean
   t: Translation
-  onCopy: () => void
 }
 
 export function DecisionResults(props: DecisionResultsProps) {
   const [calculationOpen, setCalculationOpen] = useState(false)
+  const [handoffFailed, setHandoffFailed] = useState(false)
   const toggleCalculation = () => setCalculationOpen((open) => !open)
   const isRate = props.period === "day" || props.period === "hour"
   const precision = isRate && !Number.isInteger(props.amount) ? 2 : 0
@@ -67,22 +66,24 @@ export function DecisionResults(props: DecisionResultsProps) {
     profile.uop.ppkEnabled ? t.ppkEnabled : t.ppkDisabled,
   ]
   const comparison = compareTranslations[props.lang]
-  const compareLabel = props.inputType === "gross" ? comparison.useOffer : comparison.useEstimate
-  const openComparison = (contract: OfferContract) => {
+  const createOffer = (contract: OfferContract): OfferCompensation => {
     const calculation = contract === "B2B" ? props.results.b2b : props.results.uop
     const grossInPeriod = fromMonthlyAmount(calculation.monthlyGross, props.period, paidDays)
     const grossInCurrency = fromPLN(grossInPeriod, props.currency, props.rates)
-    compareCalculatorOffer({
+    return {
       amount: props.inputType === "gross" ? props.amount : Math.round(grossInCurrency * 100) / 100,
       currency: props.currency,
       period: props.period,
       contract,
       paidDaysPerMonth: paidDays,
-    })
+    }
+  }
+  const openComparison = () => {
+    setHandoffFailed(!compareCalculatorOffers({ A: createOffer("B2B"), B: createOffer("UoP") }))
   }
   return (
     <section
-      className="flex min-w-0 flex-col gap-5"
+      className="flex min-w-0 flex-col gap-4"
       aria-labelledby="decision-title"
     >
       <div>
@@ -118,13 +119,11 @@ export function DecisionResults(props: DecisionResultsProps) {
           </li>
         </ul>
       </div>
-      <div className="grid gap-5 desktop:grid-cols-2">
+      <div className="grid gap-4 desktop:grid-cols-2">
         <OfferResultCard
           contract="B2B"
           calculationOpen={calculationOpen}
           onToggleCalculation={toggleCalculation}
-          compareLabel={compareLabel}
-          onCompare={props.amount > 0 ? () => openComparison("B2B") : undefined}
           assumptions={b2bAssumptions}
           calculation={props.results.b2b}
           inputType={props.inputType}
@@ -139,8 +138,6 @@ export function DecisionResults(props: DecisionResultsProps) {
           contract="UoP"
           calculationOpen={calculationOpen}
           onToggleCalculation={toggleCalculation}
-          compareLabel={compareLabel}
-          onCompare={props.amount > 0 ? () => openComparison("UoP") : undefined}
           assumptions={uopAssumptions}
           calculation={props.results.uop}
           inputType={props.inputType}
@@ -152,14 +149,12 @@ export function DecisionResults(props: DecisionResultsProps) {
           t={props.t}
         />
       </div>
-      <div>
-        <RecruiterMessage
-          message={props.recruiterMessage}
-          copied={props.copied}
-          onCopy={props.onCopy}
-          t={props.t}
-        />
-      </div>
+      <Button size="lg" className="w-full" disabled={!Number.isFinite(props.amount) || props.amount <= 0}
+        leadingIcon={<img src={compareIcon} alt="" className="size-5 brightness-0 invert" />}
+        onClick={openComparison}>
+        {comparison.compareBoth}
+      </Button>
+      {handoffFailed && <p role="alert" className="text-sm text-danger">{comparison.handoffError}</p>}
     </section>
   )
 }

@@ -84,6 +84,10 @@ for (const width of [320, 390, 768, 1440, 1680]) {
       const iconSize = width >= 1200 ? 56 : 44
       const box = (await hero.boundingBox())!
       expect(await icon.locator('..').boundingBox()).toMatchObject({ x: box.x, y: box.y, width: iconSize, height: iconSize })
+      const brand = (await page.locator('header a[href="/"]').boundingBox())!
+      const actions = (await page.locator('#language-select').locator('..').boundingBox())!
+      expect(brand.x, path).toBeCloseTo(box.x, 0)
+      expect(actions.x + actions.width, path).toBeCloseTo(box.x + box.width, 0)
       const subsequent = (await next.boundingBox())!
       const geometry = { x: box.x, y: box.y, width: box.width }
       reference ??= geometry
