@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { emptyOffer } from "./compareDrafts"
-import { benchmarkMonthlyGross, differenceFromMedian, getBenchmark, marketBenchmarks } from "./marketBenchmark"
+import { benchmarkMonthlyGross, differenceFromMedian, getBenchmark, isRegisterBenchmark, marketBenchmarks, registerBenchmarkSource } from "./marketBenchmark"
 
 describe("historical salary benchmarks", () => {
   const offer = { ...emptyOffer("UoP"), amount: "13900" }
@@ -12,6 +12,20 @@ describe("historical salary benchmarks", () => {
       expect(entry.median).toBeGreaterThan(0)
       if (group !== "national") expect(entry).not.toHaveProperty("central80")
     }
+  })
+
+  it("keeps the June 2026 register medians separate from 2024 occupation data", () => {
+    expect(registerBenchmarkSource.period).toBe("2026-06")
+    expect(registerBenchmarkSource.published).toBe("2026-12-02")
+    expect(getBenchmark("national2026")).toEqual({ median: 7574.76 })
+    expect(getBenchmark("smallEmployer2026")).toEqual({ median: 4806 })
+    expect(getBenchmark("largeEmployer2026")).toEqual({ median: 8700 })
+    expect(isRegisterBenchmark("national2026")).toBe(true)
+    expect(isRegisterBenchmark("smallEmployer2026")).toBe(true)
+    expect(isRegisterBenchmark("largeEmployer2026")).toBe(true)
+    expect(isRegisterBenchmark("national")).toBe(false)
+    expect(isRegisterBenchmark("software")).toBe(false)
+    expect(differenceFromMedian(13050, getBenchmark("largeEmployer2026"))).toBeCloseTo(.5)
   })
 
   it("normalizes monthly, annual, hourly and daily gross amounts", () => {
