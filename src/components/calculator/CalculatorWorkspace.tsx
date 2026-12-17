@@ -3,7 +3,6 @@ import type { OfferContract } from "../../lib/compareOffers"
 import type { Translation } from "../../i18n/translations"
 import type { Currency, InputType, Lang, SalaryInputPeriod } from "../../types"
 import { DecisionResults, type Results } from "./DecisionResults"
-import { RecruiterMessage } from "./RecruiterMessage"
 import { TargetPanel, type QuickScenario } from "./TargetPanel"
 
 interface CalculatorWorkspaceProps {
@@ -57,10 +56,10 @@ export function CalculatorWorkspace(props: CalculatorWorkspaceProps) {
           lang={props.lang}
           hoursPerMonth={props.hoursPerMonth}
           t={props.t}
+          recruiterMessage={props.recruiterMessage}
+          copied={props.copied}
+          onCopy={props.onCopy}
         />
-      </div>
-      <div className="min-w-0 desktop:col-span-2">
-        <RecruiterMessage message={props.recruiterMessage} copied={props.copied} onCopy={props.onCopy} t={props.t} />
       </div>
     </div>
   )

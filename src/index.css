@@ -72,6 +72,12 @@ body {
 button, select { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 
+.button-gradient {
+  background: linear-gradient(100deg, #6d35e7 0%, #2563eb 100%);
+}
+.button-gradient:not(:disabled):hover { filter: brightness(.96); }
+.button-gradient:disabled { background: var(--color-border-strong); }
+
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type="number"] { -moz-appearance: textfield; }

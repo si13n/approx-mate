@@ -29,7 +29,7 @@ function SalarySlider({
 }) {
   const fraction =
     (sliderValue - HOME_GROSS_MIN) / (MAX_MONTHLY_PLN_SLIDER_AMOUNT - HOME_GROSS_MIN)
-  // Align the fill with the centre of the 26px mobile thumb.
+  // Align the fill with the centre of the 26px thumb.
   const trackWidth = `calc(${fraction * 100}% + ${13 - fraction * 26}px)`
 
   return (
@@ -80,15 +80,6 @@ export function HomePage() {
 
   return (
     <div className="home-page">
-      <div className="home-editorial home-editorial--left" aria-hidden="true">
-        {copy.editorial[0].map((word, index) => <span key={index}>{word}</span>)}
-        <span>·</span>
-      </div>
-      <div className="home-editorial home-editorial--right" aria-hidden="true">
-        {copy.editorial[1].map((word, index) => <span key={index}>{word}</span>)}
-        <span>·</span>
-      </div>
-
       <div className="home-page__content">
         <Header
           lang={lang}
@@ -150,26 +141,23 @@ export function HomePage() {
             <section className="home-result" aria-live="polite">
               <div className="home-result__main">
                 <span className="home-result__lead">{copy.takeHome}</span>
-                <span className="home-result__value">
-                  {netAfterCosts === null ? "—" : formatAmount(netAfterCosts)}
+                <span className="home-result__money">
+                  <span className="home-result__value">
+                    {netAfterCosts === null ? "—" : formatAmount(netAfterCosts)}
+                  </span>
+                  <span className="home-result__currency">PLN</span>
                 </span>
-                <span className="home-result__currency">PLN</span>
               </div>
               <p className="home-result__assumptions">
                 B2B · {t.ryczaltTerm} 12% · {copy.country} · {CURRENT_TAX_YEAR}
               </p>
               <Button
                 type="submit"
-                variant="brand"
+                variant="gradient"
                 disabled={amount === null}
                 className="home-result__cta"
-                style={{
-                  background:
-                    "linear-gradient(100deg, #7a45fa 0%, #40abff 100%)",
-                  fontWeight: 500,
-                }}
               >
-                {copy.action} <span aria-hidden="true">→</span>
+                <span>{copy.action}</span> <span aria-hidden="true">→</span>
               </Button>
             </section>
           </form>

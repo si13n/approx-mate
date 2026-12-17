@@ -170,36 +170,42 @@ test('keeps calculator inputs if comparison storage fails and disables invalid t
   await expect(calculatorPage.amountInput).toHaveValue('5,000')
 })
 
-test('keeps the compact comparison CTA right-aligned outside both cards and removes the large bottom gap', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
+test('groups recruiter message and gradient compare CTA beside the highlighted tax profile', async ({ page }) => {
   for (const [lang, label] of [['en','Compare B2B and UoP'], ['pl','Porównaj B2B i UoP'], ['ua','Порівняти B2B та UoP']]) {
     await page.goto('/calculator')
     await page.locator('#language-select').selectOption(lang)
     const action = page.getByRole('button', { name: label })
     const recruiter = page.locator('section[aria-labelledby="recruiter-title"]')
-    const hero = page.getByRole('main').locator(':scope > :first-child')
-    const recommendations = page.locator('.recommended-next')
-    const h = (await hero.boundingBox())!
-    const r = (await recruiter.boundingBox())!
-    const n = (await recommendations.boundingBox())!
-    expect(r.x).toBe(h.x)
-    expect(r.width).toBe(h.width)
-    expect(n.y - (r.y + r.height)).toBeCloseTo(16, 0)
-    await expect(action).toBeVisible()
-    expect(await action.evaluate(el => el.closest('article'))).toBeNull()
+    const profile = page.locator('[data-tax-profile]')
     const results = page.locator('[aria-labelledby="decision-title"]')
-    for (const width of [1440, 390, 320]) {
+    const recommendations = page.locator('.recommended-next')
+    for (const width of [1440, 1200, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 })
       await expect(action).toBeVisible()
+      expect(await action.evaluate(el => el.closest('article'))).toBeNull()
       const a = (await action.boundingBox())!
+      const r = (await recruiter.boundingBox())!
+      const p = (await profile.boundingBox())!
       const section = (await results.boundingBox())!
+      const n = (await recommendations.boundingBox())!
       expect(a.x + a.width).toBeCloseTo(section.x + section.width, 0)
+      expect(r.x).toBeCloseTo(section.x, 0)
+      if (width >= 1200) {
+        expect(r.y).toBeCloseTo(a.y, 0)
+        expect(a.x - (r.x + r.width)).toBeCloseTo(16, 0)
+        expect(p.x + p.width).toBeLessThan(r.x)
+      } else {
+        expect(a.y - (r.y + r.height)).toBeCloseTo(16, 0)
+        expect(r.width).toBeCloseTo(section.width, 0)
+      }
+      expect(n.y - Math.max(r.y + r.height, a.y + a.height, p.y + p.height)).toBeCloseTo(16, 0)
       expect(a.width).toBeLessThan(section.width)
       expect(a.height).toBeGreaterThanOrEqual(44)
+      expect(await action.evaluate(el => getComputedStyle(el).backgroundImage)).toContain('linear-gradient')
+      expect(await profile.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
       await action.focus()
       await expect(action).toBeFocused()
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     }
-    await page.setViewportSize({ width: 1440, height: 900 })
   }
 })

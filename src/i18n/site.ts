@@ -18,7 +18,6 @@ interface SiteCopy {
     takeHome: string
     country: string
     action: string
-    editorial: [string[], string[]]
   }
   recommended: {
     heading: string
@@ -40,7 +39,6 @@ export const siteCopy: Record<Lang, SiteCopy> = {
       takeHome: "You keep",
       country: "Poland",
       action: "Calculate in detail",
-      editorial: [["Numbers", "for a", "brighter", "tomorrow"], ["Better", "jobs", "brighter", "futures"]],
     },
     recommended: {
       heading: "Recommended next",
@@ -64,7 +62,6 @@ export const siteCopy: Record<Lang, SiteCopy> = {
       takeHome: "Na rękę",
       country: "Polska",
       action: "Zobacz szczegółowe obliczenia",
-      editorial: [["Liczby", "dla", "lepszego", "jutra"], ["Lepsza", "praca", "lepsza", "przyszłość"]],
     },
     recommended: {
       heading: "Sprawdź też",
@@ -88,7 +85,6 @@ export const siteCopy: Record<Lang, SiteCopy> = {
       takeHome: "На руки",
       country: "Польща",
       action: "Детальний розрахунок",
-      editorial: [["Цифри", "для", "кращого", "завтра"], ["Краща", "робота", "краще", "майбутнє"]],
     },
     recommended: {
       heading: "Спробуйте також",
