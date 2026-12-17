@@ -1,4 +1,5 @@
-import { getAccountComparisonReads, isAccountComparisonReadPath, type AccountComparisonReadEnv } from "./accountComparisonReads"
+import { getAccountComparisonDelete, isAccountComparisonDeleteRequest, type AccountComparisonDeleteEnv } from "./accountComparisonDelete"
+import { getAccountComparisonReads, isAccountComparisonReadPath } from "./accountComparisonReads"
 import { getAccountSessionResponse } from "./accountSessions"
 import { getGoogleSignInResponse, googleCallbackPath, googleStartPath, type GoogleAccountEnv } from "./googleSignIn"
 import { getCvMatchResponse } from "./cvMatch"
@@ -27,6 +28,10 @@ export default {
       return getAccountSessionResponse(request, env.ACCOUNT_DB)
     }
 
+    if (isAccountComparisonDeleteRequest(request)) {
+      return getAccountComparisonDelete(request, env)
+    }
+
     if (isAccountComparisonReadPath(url.pathname)) {
       return getAccountComparisonReads(request, env)
     }
@@ -48,4 +53,4 @@ export default {
 
     return env.ASSETS.fetch(request)
   },
-} satisfies ExportedHandler<Env & JobAnalysisEnv & GoogleAccountEnv & AccountComparisonReadEnv>
+} satisfies ExportedHandler<Env & JobAnalysisEnv & GoogleAccountEnv & AccountComparisonDeleteEnv>
