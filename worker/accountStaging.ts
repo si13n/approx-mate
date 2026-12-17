@@ -1,4 +1,5 @@
-import { getAccountComparisonReads, isAccountComparisonReadPath, type AccountComparisonReadEnv } from "./accountComparisonReads"
+import { getAccountComparisonDelete, isAccountComparisonDeleteRequest, type AccountComparisonDeleteEnv } from "./accountComparisonDelete"
+import { getAccountComparisonReads, isAccountComparisonReadPath } from "./accountComparisonReads"
 import { getAccountSessionResponse } from "./accountSessions"
 import { getGoogleSignInResponse, googleCallbackPath, googleStartPath, type GoogleAccountEnv } from "./googleSignIn"
 
@@ -29,7 +30,7 @@ const page = `<!doctype html>
 </html>`
 
 export default {
-  async fetch(request: Request, env: GoogleAccountEnv & AccountComparisonReadEnv) {
+  async fetch(request: Request, env: GoogleAccountEnv & AccountComparisonDeleteEnv) {
     const { pathname } = new URL(request.url)
     if (pathname === googleStartPath || pathname === googleCallbackPath) {
       return getGoogleSignInResponse(request, env)
@@ -37,6 +38,10 @@ export default {
     if (pathname === "/api/account/session" || pathname === "/api/account/logout") {
       return getAccountSessionResponse(request, env.ACCOUNT_DB)
     }
+    if (isAccountComparisonDeleteRequest(request)) {
+      return getAccountComparisonDelete(request, env)
+    }
+
     if (isAccountComparisonReadPath(pathname)) {
       return getAccountComparisonReads(request, env)
     }
@@ -57,4 +62,4 @@ export default {
       },
     })
   },
-} satisfies ExportedHandler<GoogleAccountEnv & AccountComparisonReadEnv>
+} satisfies ExportedHandler<GoogleAccountEnv & AccountComparisonDeleteEnv>

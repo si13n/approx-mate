@@ -176,3 +176,96 @@ describe("private comparison export", () => {
     }
   })
 })
+
+describe("private comparison deletion", () => {
+  function deleteEnv() {
+    return { ...enabled(), ACCOUNT_ORIGIN: origin, ACCOUNT_COMPARISONS_DELETE: "1" }
+  }
+
+  function remove(query: string, token?: string, requestOrigin: string | null = origin, body?: string) {
+    const headers = new Headers()
+    if (requestOrigin !== null) headers.set("Origin", requestOrigin)
+    if (token) headers.set("Cookie", `__Host-approxmate-session=${token}`)
+    return staging.fetch(new Request(origin + accountComparisonsPath + query, {
+      method: "DELETE", headers, body,
+    }), deleteEnv())
+  }
+
+  it("deletes only the owned snapshot; list, detail and export reflect the deletion", async () => {
+    const alice = snapshot("shared-id", 1_000, "Alice")
+    const bob = snapshot("shared-id", 1_000, "Bob")
+    const remaining = snapshot("alice-only")
+    const bobOnly = snapshot("bob-only")
+    for (const entry of [alice, remaining]) await insertAccountComparison(fixture.database, "alice", entry)
+    for (const entry of [bob, bobOnly]) await insertAccountComparison(fixture.database, "bob", entry)
+
+    const deleted = await remove("?id=shared-id", aliceToken)
+    expect(deleted.status).toBe(200)
+    expect(await deleted.json()).toEqual({ status: "deleted" })
+    expect(deleted.headers.get("Cache-Control")).toBe("private, no-store")
+    expect(deleted.headers.get("Vary")).toBe("Cookie")
+    expect(await (await read("", aliceToken)).json()).toEqual({ comparisons: [remaining], nextCursor: null })
+    expect((await read("?id=shared-id", aliceToken)).status).toBe(404)
+    const exported = await staging.fetch(request(accountComparisonExportPath, aliceToken), enabled())
+    expect(await exported.json()).toEqual({ version: 1, comparisons: [remaining] })
+    expect(await (await read("?id=shared-id", bobToken)).json()).toEqual({ comparison: bob })
+    const repeated = await remove("?id=shared-id", aliceToken)
+    const foreign = await remove("?id=bob-only", aliceToken)
+    expect([repeated.status, foreign.status]).toEqual([404, 404])
+    expect(await repeated.json()).toEqual(await foreign.json())
+    expect(await (await read("?id=bob-only", bobToken)).json()).toEqual({ comparison: bobOnly })
+    expect(await (await read("?id=alice-only", aliceToken)).json()).toEqual({ comparison: remaining })
+  })
+
+  it("requires independent flags, the database and exact HTTPS configured origin", async () => {
+    await insertAccountComparison(fixture.database, "alice", snapshot("keep"))
+    for (const env of [
+      {}, enabled(), { ...deleteEnv(), ACCOUNT_DB: undefined },
+      { ...deleteEnv(), ACCOUNT_COMPARISONS_READ: "0" },
+      { ...deleteEnv(), ACCOUNT_COMPARISONS_DELETE: "true" },
+      { ...deleteEnv(), ACCOUNT_ORIGIN: undefined },
+      { ...deleteEnv(), ACCOUNT_ORIGIN: origin + "/" },
+      { ...deleteEnv(), ACCOUNT_ORIGIN: "https://other.example.com" },
+    ]) {
+      const response = await staging.fetch(request(accountComparisonsPath + "?id=keep", aliceToken, "DELETE"), env)
+      expect(response.status).toBe(503)
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store")
+    }
+    const insecure = new Request("http://staging.example.com" + accountComparisonsPath + "?id=keep", { method: "DELETE" })
+    expect((await staging.fetch(insecure, { ...deleteEnv(), ACCOUNT_ORIGIN: "http://staging.example.com" })).status).toBe(503)
+    expect((await read("?id=keep", aliceToken)).status).toBe(200)
+  })
+
+  it("rejects cross-origin, missing origin, anonymous, expired and revoked sessions", async () => {
+    await insertAccountComparison(fixture.database, "alice", snapshot("keep"))
+    for (const header of ["https://evil.example.com", "null", null, origin + ".evil.example.com"]) {
+      const response = await remove("?id=keep", aliceToken, header)
+      expect(response.status).toBe(403)
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store")
+    }
+    expect((await remove("?id=keep")).status).toBe(401)
+    expect((await remove("?id=keep", expiredToken)).status).toBe(401)
+    await staging.fetch(request("/api/account/logout", aliceToken, "POST"), enabled())
+    expect((await remove("?id=keep", aliceToken)).status).toBe(401)
+    expect(fixture.sqlite.prepare("SELECT count(*) AS count FROM account_comparisons WHERE account_id = ?").get("alice")?.count).toBe(1)
+  })
+
+  it("rejects ambiguous or invalid IDs, extra parameters, bodies and unsupported endpoints", async () => {
+    await insertAccountComparison(fixture.database, "alice", snapshot("keep"))
+    for (const query of ["", "?id=", "?id=%2F", "?id=keep&id=keep", "?id=keep&accountId=bob", "?id=keep&cursor=1:a", "?id=" + "a".repeat(129)]) {
+      expect((await remove(query, aliceToken)).status).toBe(400)
+    }
+    expect((await remove("?id=keep", aliceToken, origin, '{"id":"keep"}')).status).toBe(400)
+    expect((await read("?id=keep", aliceToken, "POST")).status).toBe(405)
+    expect((await staging.fetch(request(accountComparisonExportPath, aliceToken, "DELETE"), deleteEnv())).status).toBe(405)
+    expect((await read("?id=keep", aliceToken)).status).toBe(200)
+  })
+
+  it("reports storage failure without claiming successful deletion", async () => {
+    fixture.sqlite.exec("DROP TABLE account_comparisons")
+    const response = await remove("?id=missing", aliceToken)
+    expect(response.status).toBe(503)
+    expect(await response.json()).toEqual({ status: "unavailable" })
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store")
+  })
+})
