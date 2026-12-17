@@ -1,3 +1,4 @@
+import { accountDeletePath, getAccountDeleteResponse, type AccountDeleteEnv } from "./accountDelete"
 import { getAccountComparisonDelete, isAccountComparisonDeleteRequest, type AccountComparisonDeleteEnv } from "./accountComparisonDelete"
 import { getAccountComparisonReads, isAccountComparisonReadPath } from "./accountComparisonReads"
 import { getAccountSessionResponse } from "./accountSessions"
@@ -30,7 +31,7 @@ const page = `<!doctype html>
 </html>`
 
 export default {
-  async fetch(request: Request, env: GoogleAccountEnv & AccountComparisonDeleteEnv) {
+  async fetch(request: Request, env: GoogleAccountEnv & AccountComparisonDeleteEnv & AccountDeleteEnv) {
     const { pathname } = new URL(request.url)
     if (pathname === googleStartPath || pathname === googleCallbackPath) {
       return getGoogleSignInResponse(request, env)
@@ -38,6 +39,10 @@ export default {
     if (pathname === "/api/account/session" || pathname === "/api/account/logout") {
       return getAccountSessionResponse(request, env.ACCOUNT_DB)
     }
+    if (pathname === accountDeletePath) {
+      return getAccountDeleteResponse(request, env)
+    }
+
     if (isAccountComparisonDeleteRequest(request)) {
       return getAccountComparisonDelete(request, env)
     }
@@ -62,4 +67,4 @@ export default {
       },
     })
   },
-} satisfies ExportedHandler<GoogleAccountEnv & AccountComparisonDeleteEnv>
+} satisfies ExportedHandler<GoogleAccountEnv & AccountComparisonDeleteEnv & AccountDeleteEnv>
