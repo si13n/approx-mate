@@ -58,7 +58,7 @@ export function Header({
   }, [mobileOpen])
 
   return (
-    <header className="relative z-30 mx-auto mt-4 flex h-11 w-[calc(100%-48px)] max-w-[1296px] items-center justify-between bg-transparent desktop:mt-6 desktop:h-14 desktop:w-[calc(100%-144px)]">
+    <header className="app-frame relative z-30 mt-4 flex h-11 items-center justify-between bg-transparent desktop:mt-6 desktop:h-14">
       {/* Brand */}
       <a
         href="/"
@@ -113,7 +113,7 @@ export function Header({
           id="language-select"
           value={lang}
           onChange={(event) => onLanguageChange(event.target.value as Lang)}
-          className="appearance-none bg-transparent text-[14px] font-medium tracking-[-0.1px] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="min-h-11 min-w-11 appearance-none bg-transparent text-right text-[14px] font-medium tracking-[-0.1px] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <option value="en">EN</option>
           <option value="pl">PL</option>
@@ -140,7 +140,7 @@ export function Header({
         <nav
           ref={mobileMenuRef}
           id="mobile-navigation"
-          className="absolute right-0 top-12 flex min-w-52 flex-col gap-1 rounded-2xl border border-border-subtle bg-white p-2 shadow-[0_16px_40px_rgba(55,65,110,0.14)] desktop:hidden"
+          className="absolute right-4 top-12 min-[360px]:right-6 flex min-w-52 flex-col gap-1 rounded-2xl border border-border-subtle bg-white p-2 shadow-[0_16px_40px_rgba(55,65,110,0.14)] desktop:hidden"
         >
           {navItems.map((item) => (
             <a

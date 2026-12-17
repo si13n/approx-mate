@@ -120,3 +120,78 @@ test('prioritizes the selected currency and period and fits both result cards on
   for (const card of cards) await expect(card.getByText('Other currencies / year')).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
+
+
+test('compares both net-target estimates and keeps saved results independent', async ({ page, calculatorPage }) => {
+  await page.route('**/api/exchange-rates', route => route.fulfill({ status: 503 }))
+  await calculatorPage.goto()
+  await calculatorPage.amountInput.fill('5000')
+  await calculatorPage.currencySelect.selectOption('PLN')
+  const cards = [calculatorPage.b2bResult, calculatorPage.uopResult].map(h => page.getByRole('article').filter({ has: h }))
+  const amounts = await Promise.all(cards.map(async card =>
+    Number((await card.getByText(/^≈ /).textContent())!.replace(/[^0-9]/g, ''))))
+  const action = page.getByRole('button', { name: 'Compare B2B and UoP' })
+  await expect(action).toBeVisible()
+  await expect(cards[0].getByRole('button', { name: /Compare/ })).toHaveCount(0)
+  await expect(cards[1].getByRole('button', { name: /Compare/ })).toHaveCount(0)
+  await action.click()
+  await expect(page).toHaveURL(/\/compare$/)
+  const a = page.getByRole('group', { name: 'Offer A' })
+  const b = page.getByRole('group', { name: 'Offer B' })
+  const actual = await Promise.all([a.getByRole('spinbutton', { name: 'Invoice amount excl. VAT' }).inputValue(), b.getByRole('spinbutton', { name: 'Gross amount' }).inputValue()])
+  expect(actual.map(v => Math.round(Number(v)))).toEqual(amounts)
+  await page.getByRole('button', { name: 'Save comparison' }).click()
+  await page.goto('/calculator')
+  await calculatorPage.chooseTwentyThousandPlnGross()
+  await action.click()
+  await expect(a.getByRole('spinbutton', { name: 'Invoice amount excl. VAT' })).toHaveValue('20000')
+  await expect(b.getByRole('spinbutton', { name: 'Gross amount' })).toHaveValue('20000')
+  await page.getByRole('button', { name: /^Open:/ }).click()
+  await expect(a.getByRole('spinbutton', { name: 'Invoice amount excl. VAT' })).toHaveValue(actual[0])
+  await expect(b.getByRole('spinbutton', { name: 'Gross amount' })).toHaveValue(actual[1])
+})
+
+test('keeps calculator inputs if comparison storage fails and disables invalid transfer', async ({ page, calculatorPage }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function(key, value) {
+      if (key === 'approxmate.compareOffer') throw new Error('Storage unavailable')
+      return setItem.call(this, key, value)
+    }
+  })
+  await calculatorPage.goto()
+  const action = page.getByRole('button', { name: 'Compare B2B and UoP' })
+  await calculatorPage.amountInput.clear()
+  await expect(action).toBeDisabled()
+  await calculatorPage.amountInput.fill('5000')
+  await action.click()
+  await expect(page.getByRole('alert')).toContainText('Could not transfer the estimates')
+  await expect(page).toHaveURL(/\/calculator$/)
+  await expect(calculatorPage.amountInput).toHaveValue('5,000')
+})
+
+test('keeps the comparison CTA outside both cards and removes the large bottom gap', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const [lang, label] of [['en','Compare B2B and UoP'], ['pl','Porównaj B2B i UoP'], ['ua','Порівняти B2B та UoP']]) {
+    await page.goto('/calculator')
+    await page.locator('#language-select').selectOption(lang)
+    const action = page.getByRole('button', { name: label })
+    const recruiter = page.locator('section[aria-labelledby="recruiter-title"]')
+    const hero = page.getByRole('main').locator(':scope > :first-child')
+    const recommendations = page.locator('.recommended-next')
+    const h = (await hero.boundingBox())!
+    const r = (await recruiter.boundingBox())!
+    const n = (await recommendations.boundingBox())!
+    expect(r.x).toBe(h.x)
+    expect(r.width).toBe(h.width)
+    expect(n.y - (r.y + r.height)).toBeCloseTo(16, 0)
+    await expect(action).toBeVisible()
+    expect(await action.evaluate(el => el.closest('article'))).toBeNull()
+    await action.focus()
+    await expect(action).toBeFocused()
+    await page.setViewportSize({ width: 320, height: 844 })
+    await expect(action).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    await page.setViewportSize({ width: 1440, height: 900 })
+  }
+})

@@ -89,7 +89,7 @@ export function TargetPanel(props: TargetPanelProps) {
 
   return (
     <section
-      className="flex min-w-0 flex-col gap-6"
+      className="flex min-w-0 flex-col gap-5"
       aria-label={props.t.targetQuestion}
     >
       <div

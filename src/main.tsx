@@ -1,6 +1,6 @@
 import { StrictMode, type ReactNode } from "react"
 import ReactDOM from "react-dom/client"
-import { takeCalculatorOffer } from "./lib/compareOfferHandoff"
+import { takeCalculatorOffers } from "./lib/compareOfferHandoff"
 import { takeJobOffer } from "./lib/jobOfferHandoff"
 import { takeHomeCalculatorScenario } from "./lib/homeCalculatorScenario"
 import { CalculatorPage } from "./pages/CalculatorPage"
@@ -24,7 +24,7 @@ if (pathname === "/") {
   const jobOffer = handoff && handoff.destination !== "calculator"
     ? { offer: handoff.offer, slot: handoff.destination }
     : undefined
-  page = <ComparePage initialOffer={takeCalculatorOffer()} jobOffer={jobOffer} />
+  page = <ComparePage initialOffers={takeCalculatorOffers()} jobOffer={jobOffer} />
 } else if (pathname === "/job-xray") {
   page = <JobXRayPage />
 } else if (pathname === "/how-it-works") {

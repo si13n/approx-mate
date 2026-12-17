@@ -3,6 +3,7 @@ import type { OfferContract } from "../../lib/compareOffers"
 import type { Translation } from "../../i18n/translations"
 import type { Currency, InputType, Lang, SalaryInputPeriod } from "../../types"
 import { DecisionResults, type Results } from "./DecisionResults"
+import { RecruiterMessage } from "./RecruiterMessage"
 import { TargetPanel, type QuickScenario } from "./TargetPanel"
 
 interface CalculatorWorkspaceProps {
@@ -37,7 +38,7 @@ interface CalculatorWorkspaceProps {
 
 export function CalculatorWorkspace(props: CalculatorWorkspaceProps) {
   return (
-    <div className="grid min-w-0 gap-10 desktop:grid-cols-[336px_minmax(0,1fr)] desktop:gap-16">
+    <div className="grid min-w-0 gap-4 desktop:grid-cols-[336px_minmax(0,1fr)] desktop:gap-x-10 desktop:gap-y-4">
       <div className="min-w-0 desktop:w-[336px]">
         <TargetPanel {...props} />
       </div>
@@ -55,11 +56,11 @@ export function CalculatorWorkspace(props: CalculatorWorkspaceProps) {
           rateDate={props.rateDate}
           lang={props.lang}
           hoursPerMonth={props.hoursPerMonth}
-          recruiterMessage={props.recruiterMessage}
-          copied={props.copied}
           t={props.t}
-          onCopy={props.onCopy}
         />
+      </div>
+      <div className="min-w-0 desktop:col-span-2">
+        <RecruiterMessage message={props.recruiterMessage} copied={props.copied} onCopy={props.onCopy} t={props.t} />
       </div>
     </div>
   )

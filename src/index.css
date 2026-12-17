@@ -49,6 +49,12 @@
 
 * { box-sizing: border-box; }
 
+/* Shared outer frame for the header and tool pages. */
+.app-frame { width: 100%; max-width: 1296px; margin-inline: auto; padding-inline: 16px; }
+@media (min-width: 360px) {
+  .app-frame { padding-inline: 24px; }
+}
+
 html, body { min-width: 320px; min-height: 100%; background: var(--color-page); }
 
 @media (min-width: 48rem) {

@@ -11,7 +11,7 @@ Production: [approxmate.me](https://approxmate.me)
 - B2B and UoP calculations using the supported 2026 ruleset.
 - Editable tax profile: ryczałt rate, ZUS profile, KUP, and PPK.
 - Dated NBP exchange rates, with a label when built-in rates are used.
-- Annual take-home comparison for two B2B or UoP offers, with paid leave and unbilled B2B days.
+- Annual take-home comparison for two B2B or UoP offers, with paid leave and unbilled B2B days. Calculator’s **Compare B2B and UoP** transfers both current estimates to the two editable Compare slots without putting salary values in the URL. Saved comparisons are not replaced.
 - Optional [historical market benchmarks](./docs/MARKET_BENCHMARKS.md) for UoP offers in PLN, using verified Statistics Poland occupation survey (October 2024) and national economy register figures (June 2026).
 - Comparisons can be saved in one click, reopened, and deleted in the same browser. New entries are labelled with the two offer amounts, currencies, and pay periods. Reopened estimates use the current tax profile, rules and exchange rates. Download the saved offer inputs as JSON or import a previous ApproxMate export from Saved comparisons. See [Saved comparison data](./docs/SAVED_COMPARISONS.md) for the file format and planned private sync.
 - Recruiter message generator.

@@ -22,18 +22,20 @@ import { fmt } from "../lib/formatting"
 import type { CompareSlot, ConfirmedJobOffer } from "../lib/jobOfferHandoff"
 import { useTaxProfile } from "../lib/useTaxProfile"
 
-export function ComparePage({ initialOffer, jobOffer }: {
-  initialOffer?: OfferCompensation
+export function ComparePage({ initialOffers, jobOffer }: {
+  initialOffers?: Partial<Record<CompareSlot, OfferCompensation>>
   jobOffer?: { offer: ConfirmedJobOffer; slot: CompareSlot }
 }) {
   const [lang, changeLanguage] = useLanguage(jobOffer?.offer.lang)
   const [offers, setOffers] = useState(() => {
     const drafts = loadCompareDrafts()
-    const incoming = jobOffer?.offer ?? initialOffer
-    if (incoming) {
+    const incomingOffers = jobOffer ? { [jobOffer.slot]: jobOffer.offer } : initialOffers
+    for (const slot of ["A", "B"] as const) {
+      const incoming = incomingOffers?.[slot]
+      if (!incoming) continue
       const { amount, contract, currency, period, paidDaysPerMonth } = incoming
       const blank = emptyOffer(contract)
-      drafts[jobOffer?.slot ?? "A"] = {
+      drafts[slot] = {
         ...blank, amount: String(amount), currency, period, paidDaysPerMonth,
       }
     }
@@ -42,7 +44,7 @@ export function ComparePage({ initialOffer, jobOffer }: {
   const { A: offerA, B: offerB } = offers
   const summaryHeading = useRef<HTMLHeadingElement>(null)
   useEffect(() => saveCompareDrafts(offers), [offers])
-  const [hasOfferInput, setHasOfferInput] = useState(Boolean(initialOffer || jobOffer))
+  const [hasOfferInput, setHasOfferInput] = useState(Boolean(initialOffers || jobOffer))
   const completionTracked = useRef(false)
   const updateOffer = (slot: CompareSlot, offer: OfferDraft) => {
     setHasOfferInput(true)

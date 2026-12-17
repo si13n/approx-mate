@@ -3,8 +3,8 @@ import type { Lang } from "../types"
 const en = {
   title: "Compare offers",
   intro: "Compare annual take-home pay for two offers.",
-  useOffer: "Compare this offer",
-  useEstimate: "Compare this estimate",
+  compareBoth: "Compare B2B and UoP",
+  handoffError: "Could not transfer the estimates. Check browser storage and try again.",
   offerA: "Offer A",
   offerB: "Offer B",
   contract: "Contract",
@@ -31,8 +31,8 @@ const en = {
 const pl: typeof en = {
   title: "Porównaj oferty",
   intro: "Porównaj roczne wynagrodzenie na rękę w dwóch ofertach.",
-  useOffer: "Porównaj tę ofertę",
-  useEstimate: "Porównaj ten szacunek",
+  compareBoth: "Porównaj B2B i UoP",
+  handoffError: "Nie udało się przenieść obliczeń. Sprawdź pamięć przeglądarki i spróbuj ponownie.",
   offerA: "Oferta A",
   offerB: "Oferta B",
   contract: "Umowa",
@@ -59,8 +59,8 @@ const pl: typeof en = {
 const ua: typeof en = {
   title: "Порівняти пропозиції",
   intro: "Порівняйте річну суму на руки за двома пропозиціями.",
-  useOffer: "Порівняти цю пропозицію",
-  useEstimate: "Порівняти цей розрахунок",
+  compareBoth: "Порівняти B2B та UoP",
+  handoffError: "Не вдалося перенести розрахунки. Перевірте сховище браузера та спробуйте ще раз.",
   offerA: "Пропозиція A",
   offerB: "Пропозиція B",
   contract: "Договір",
