@@ -49,7 +49,7 @@ const en: JobXRayCopy = {
   pasteText: "Use vacancy text instead",
   original: "View original offer",
   offer: {
-    heading: "Confirm compensation",
+    heading: "Use salary",
     instructions: "Confirm the terms for a Polish tax estimate. Choose a quoted amount or enter the amount you want to check.",
     quotedAmounts: "Quoted amounts",
     amount: "Amount",
@@ -102,7 +102,7 @@ const pl: JobXRayCopy = {
   pasteText: "Użyj treści oferty",
   original: "Zobacz oryginalną ofertę",
   offer: {
-    heading: "Potwierdź wynagrodzenie",
+    heading: "Użyj kwoty",
     instructions: "Potwierdź dane do szacunku według polskich przepisów. Wybierz kwotę z oferty lub wpisz kwotę do sprawdzenia.",
     quotedAmounts: "Kwoty z oferty",
     amount: "Kwota",
@@ -155,7 +155,7 @@ const ua: JobXRayCopy = {
   pasteText: "Використати текст вакансії",
   original: "Переглянути оригінал вакансії",
   offer: {
-    heading: "Підтвердити винагороду",
+    heading: "Використати суму",
     instructions: "Підтвердьте умови для оцінки за польськими податковими правилами. Виберіть суму з вакансії або введіть суму для перевірки.",
     quotedAmounts: "Суми з вакансії",
     amount: "Сума",

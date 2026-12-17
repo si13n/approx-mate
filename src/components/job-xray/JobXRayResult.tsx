@@ -58,12 +58,14 @@ export function JobXRayResult({ analysis, sourceUrl, lang }: { analysis: JobAnal
                     {quote}
                   </blockquote>
                 ))}
+                {field === "salary" && (
+                  <JobOfferConfirmation evidence={analysis.salary.evidence} lang={lang} replyOffer={replyOffer} onConfirm={setReplyOffer} />
+                )}
               </dd>
             </div>
           )
         })}
       </dl>
-      <JobOfferConfirmation evidence={analysis.salary.evidence} lang={lang} replyOffer={replyOffer} onConfirm={setReplyOffer} />
       <JobRecruiterReply analysis={analysis} offer={replyOffer} lang={lang} />
       {analysis.details && <JobResultDetails analysis={analysis} details={analysis.details} lang={lang} />}
     </section>

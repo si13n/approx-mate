@@ -53,8 +53,8 @@ test('keeps the range intact and includes only explicitly confirmed terms in neg
   await page.route('**/api/job-analysis', (route) => route.fulfill({ json: { analysis: fullOffer } }))
   await jobXRayPage.goto()
   await jobXRayPage.submitVacancy(richJobFixture.vacancy)
-  const confirmationTrigger = page.getByText('Confirm compensation', { exact: true })
-  const confirmation = page.locator('details').filter({ has: confirmationTrigger })
+  const confirmationTrigger = page.getByRole('button', { name: 'Use salary' })
+  const confirmation = page.getByRole('dialog', { name: 'Use salary' })
   const replyTrigger = page.getByText('Draft a reply', { exact: true })
   const reply = page.locator('details').filter({ has: replyTrigger })
   const draft = reply.getByRole('textbox', { name: 'Message to recruiter' })
@@ -66,13 +66,6 @@ test('keeps the range intact and includes only explicitly confirmed terms in neg
   const editedClarification = 'Could you confirm the advertised salary range and the contract terms?'
   await draft.fill(editedClarification)
 
-  await confirmationTrigger.click()
-  await confirmation.getByRole('button', { name: '20,000', exact: true }).click()
-  await confirmation.getByRole('combobox', { name: 'Currency', exact: true }).selectOption('PLN')
-  await confirmation.getByRole('combobox', { name: 'Salary period', exact: true }).selectOption('month')
-  await confirmation.getByRole('combobox', { name: 'Contract', exact: true }).selectOption('UoP')
-  await confirmation.getByRole('combobox', { name: 'Amount type', exact: true }).selectOption('gross')
-
   await reply.getByRole('radio', { name: 'Negotiate compensation' }).check()
   const target = reply.getByLabel('Target amount')
   await target.fill('0')
@@ -80,6 +73,13 @@ test('keeps the range intact and includes only explicitly confirmed terms in neg
   await target.fill('22500')
   await expect(generate).toBeDisabled()
   await expect(reply.getByRole('combobox', { name: 'Currency', exact: true })).toHaveValue('')
+
+  await confirmationTrigger.click()
+  await confirmation.getByRole('button', { name: '20,000', exact: true }).click()
+  await confirmation.getByRole('combobox', { name: 'Currency', exact: true }).selectOption('PLN')
+  await confirmation.getByRole('combobox', { name: 'Salary period', exact: true }).selectOption('month')
+  await confirmation.getByRole('combobox', { name: 'Contract', exact: true }).selectOption('UoP')
+  await confirmation.getByRole('combobox', { name: 'Amount type', exact: true }).selectOption('gross')
 
   await confirmation.getByRole('button', { name: 'Use in reply' }).click()
   await expect(reply.getByRole('combobox', { name: 'Currency', exact: true })).toHaveValue('PLN')
@@ -89,7 +89,9 @@ test('keeps the range intact and includes only explicitly confirmed terms in neg
   await expect(draft).toHaveValue(/20,000 PLN per month \(gross\) on UoP.*22,500 PLN per month \(gross\)/s)
   await expect(page).toHaveURL(/\/job-xray$/)
 
+  await confirmationTrigger.click()
   await confirmation.getByLabel('Amount', { exact: true }).fill('18500')
+  await page.keyboard.press('Escape')
   await expect(draft).toHaveCount(0)
   await expect(generate).toBeDisabled()
   await reply.getByRole('combobox', { name: 'Currency', exact: true }).selectOption('EUR')
