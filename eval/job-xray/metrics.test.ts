@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { richJobFixture } from "../../worker/jobAnalysisFixtures"
-import type { EvalCase } from "./cases"
-import { evaluate, summarize } from "./metrics"
+import { cases, type EvalCase } from "./cases"
+import { evaluate, formatReport, summarize } from "./metrics"
 
 const scenario: EvalCase = {
   id: "metric-test",
@@ -47,6 +47,29 @@ describe("Job X-Ray evaluation metrics", () => {
       "Salary amounts", "required recall", "required precision", "preferred recall", "Verbatim quotes",
     ]))
     expect(summarize([result]).gates.filter(({ pass }) => !pass)).toHaveLength(3)
+  })
+
+  it("keeps known restrictions in release gates and reports readable sources separately", () => {
+    const pracuj = cases.find(({ id }) => id === "pl-pracuj")!
+    const lever = cases.find(({ id }) => id === "en-lever")!
+    const blocked = { status: 422, body: { error: "JOB_SOURCE_RESTRICTED" }, ms: 10 }
+    const success = { status: 200, body: { analysis: richJobFixture.expected, sourceUrl: lever.input.value }, ms: 100 }
+    const results = [evaluate(pracuj, blocked), evaluate(lever, success)]
+    const report = formatReport(results)
+    expect(report).toContain("Expected restriction | JOB_SOURCE_RESTRICTED")
+    expect(report).toContain("URL analysis availability | 1/2")
+    expect(report).toContain("Expected-readable URL availability | 1/1")
+    expect(summarize(results).metrics.find(({ name }) => name === "Schema")).toMatchObject({ pass: 1, count: 2 })
+
+    const failures = formatReport([
+      evaluate(lever, blocked),
+      evaluate(pracuj, { ...blocked, status: 503 }),
+      evaluate(lever, { status: 200, body: {}, ms: 20 }),
+    ])
+    expect(failures).toContain("Expected readable, no analysis | JOB_SOURCE_RESTRICTED")
+    expect(failures).toContain("Unexpected failure | JOB_SOURCE_RESTRICTED")
+    expect(failures).toContain("Expected-readable URL availability | 0/2")
+    expect(formatReport([evaluate(pracuj, success)])).toContain("Access restored | Source link")
   })
 
   it("treats an unreadable URL as an evaluated failure and excludes it from successful latency", () => {

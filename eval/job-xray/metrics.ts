@@ -127,6 +127,8 @@ export function evaluate(scenario: EvalCase, observation: Observation) {
     language: scenario.language,
     sector: scenario.sector,
     kind: scenario.input.kind,
+    expectRestriction: scenario.input.kind === "url" && Boolean(scenario.input.expectRestriction),
+    hasAnalysis: Boolean(analysis),
     observation,
     checks,
     unsupportedCriticalFacts,
@@ -176,17 +178,31 @@ export function summarize(results: EvalResult[]) {
   }
 }
 
+function sourceOutcome(result: EvalResult) {
+  if (result.kind !== "url") return "—"
+  if (result.hasAnalysis) return result.expectRestriction ? "Access restored" : "Readable"
+  if (!result.expectRestriction) return "Expected readable, no analysis"
+  return result.observation.status === 422 && result.error === "JOB_SOURCE_RESTRICTED"
+    ? "Expected restriction"
+    : "Unexpected failure"
+}
+
 export function formatReport(results: EvalResult[]) {
   const { metrics, gates, latency } = summarize(results)
   const urlResponses = results.filter((result) => result.kind === "url")
-  const readable = urlResponses.filter((result) => result.observation.status === 200)
+  const expectedReadable = urlResponses.filter((result) => !result.expectRestriction)
+  const availability = (sources: EvalResult[]) => percent({
+    pass: sources.filter((result) => result.hasAnalysis).length,
+    count: sources.length,
+  })
   const successfulCritical = tally(results.filter((result) => result.observation.status === 200)
     .flatMap((result) => result.checks.filter((check) => criticalMetrics.includes(check.metric))))
   const cases = results.map((result) => {
     const run = result.observation
     const failures = [...new Set(result.checks.filter((check) => !check.pass).map((check) => check.metric))]
     const outcome = run.status === 200 ? failures.join(", ") || "All checks passed" : result.error ?? "Request failed"
-    return `| ${result.id} | ${result.kind} | ${result.language.toUpperCase()} | ${result.sector} | ${run.status || "—"} | ${run.ms} | ${outcome} |`
+    const source = sourceOutcome(result)
+    return `| ${result.id} | ${result.kind} | ${result.language.toUpperCase()} | ${result.sector} | ${run.status || "—"} | ${run.ms} | ${source} | ${outcome} |`
   })
   const costRows = results.flatMap(({ observation }) => observation.costUsd === undefined ? [] : [observation.costUsd])
   const usage = results.flatMap(({ observation }) => observation.usage ? [observation.usage] : [])
@@ -196,10 +212,11 @@ export function formatReport(results: EvalResult[]) {
     output: sum.output + entry.output,
   }), { input: 0, cachedInput: 0, output: 0 })
   return [
-    "| Case | Input | Language | Sector | HTTP | Time (ms) | Outcome |",
-    "| --- | --- | --- | --- | ---: | ---: | --- |", ...cases, "",
+    "| Case | Input | Language | Sector | HTTP | Time (ms) | Source | Outcome |",
+    "| --- | --- | --- | --- | ---: | ---: | --- | --- |", ...cases, "",
     "| Metric | Result |", "| --- | ---: |",
-    `| URL analysis availability | ${percent({ pass: readable.length, count: urlResponses.length })} |`,
+    `| URL analysis availability | ${availability(urlResponses)} |`,
+    `| Expected-readable URL availability | ${availability(expectedReadable)} |`,
     `| Critical-field accuracy on HTTP 200 responses | ${percent(successfulCritical)} |`,
     ...metrics.map((metric) => `| ${metric.name} | ${percent(metric)} |`), "",
     `Successful-response latency (n=${latency.count}): p50 ${latency.p50 ?? "—"} ms, p95 ${latency.p95 ?? "—"} ms.`, "",
