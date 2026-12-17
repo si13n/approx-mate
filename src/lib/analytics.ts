@@ -35,6 +35,14 @@ export function trackJobXRayEvent(event:
   gtag("event", event)
 }
 
+export function trackComparisonEvent(event: "comparison_completed" | "comparison_saved"): void {
+  try {
+    gtag("event", event)
+  } catch {
+    // Analytics must not interrupt comparison or local saving.
+  }
+}
+
 export function trackQuickScenarioClick(scenario: string): void {
   gtag("event", "quick_scenario_click", { scenario })
 }

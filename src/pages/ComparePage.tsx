@@ -13,7 +13,7 @@ import { CURRENT_TAX_YEAR } from "../config/tax"
 import { compareTranslations } from "../i18n/compare"
 import { savedComparisonsCopy } from "../i18n/savedComparisons"
 import { translations } from "../i18n/translations"
-import { trackTaxProfileOpen } from "../lib/analytics"
+import { trackComparisonEvent, trackTaxProfileOpen } from "../lib/analytics"
 import { emptyOffer, loadCompareDrafts, saveCompareDrafts, type OfferDraft } from "../lib/compareDrafts"
 import { estimateComparisonOffer, type OfferCompensation } from "../lib/compareOffers"
 import { formatRateDate, useExchangeRates } from "../lib/exchangeRates"
@@ -41,7 +41,12 @@ export function ComparePage({ initialOffer, jobOffer }: {
   const { A: offerA, B: offerB } = offers
   const summaryHeading = useRef<HTMLHeadingElement>(null)
   useEffect(() => saveCompareDrafts(offers), [offers])
-  const updateOffer = (slot: CompareSlot, offer: OfferDraft) => setOffers((previous) => ({ ...previous, [slot]: offer }))
+  const [hasOfferInput, setHasOfferInput] = useState(Boolean(initialOffer || jobOffer))
+  const completionTracked = useRef(false)
+  const updateOffer = (slot: CompareSlot, offer: OfferDraft) => {
+    setHasOfferInput(true)
+    setOffers((previous) => ({ ...previous, [slot]: offer }))
+  }
   const [taxProfileOpen, setTaxProfileOpen] = useState(false)
   const { profile, updateProfile } = useTaxProfile()
   const { rates, effectiveDate } = useExchangeRates()
@@ -55,6 +60,13 @@ export function ComparePage({ initialOffer, jobOffer }: {
   const delta = estimateA && estimateB
     ? Math.round((estimateA.annualNet - estimateB.annualNet) * 100) / 100
     : null
+
+  useEffect(() => {
+    if (hasOfferInput && delta !== null && Number.isFinite(delta) && !completionTracked.current) {
+      completionTracked.current = true
+      trackComparisonEvent("comparison_completed")
+    }
+  }, [hasOfferInput, delta])
 
   return (
     <div className="flex min-h-screen flex-col bg-page text-content" lang={lang === "ua" ? "uk" : lang}>
@@ -124,6 +136,7 @@ export function ComparePage({ initialOffer, jobOffer }: {
             <CompareOfferCard title={c.offerB} offer={offerB} estimate={estimateB} onChange={(offer) => updateOffer("B", offer)} t={t} c={c} />
           </div>
           <SavedComparisons lang={lang} offers={offers} canSave={delta !== null} onOpen={(saved) => {
+            setHasOfferInput(false)
             setOffers(saved)
             requestAnimationFrame(() => summaryHeading.current?.focus())
           }} />

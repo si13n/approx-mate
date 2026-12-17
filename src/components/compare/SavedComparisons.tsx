@@ -3,6 +3,7 @@ import { comparisonImportCopy } from "../../i18n/comparisonImport"
 import { savedComparisonsCopy } from "../../i18n/savedComparisons"
 import { htmlLanguage } from "../../i18n/site"
 import { translations, type Translation } from "../../i18n/translations"
+import { trackComparisonEvent } from "../../lib/analytics"
 import type { CompareDrafts, OfferDraft } from "../../lib/compareDrafts"
 import {
   deleteComparison, downloadSavedComparisons, isComparisonStorageEvent, loadSavedComparisons, saveComparison, type SavedComparison,
@@ -53,6 +54,7 @@ export function SavedComparisons({ lang, offers, canSave, onOpen }: {
     }
     setEntries(loadSavedComparisons())
     setStatus("saved")
+    trackComparisonEvent("comparison_saved")
   }
 
   function exportComparisons() {
