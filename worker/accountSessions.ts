@@ -1,6 +1,26 @@
-const sessionCookie = "__Host-approxmate-session"
+export const sessionCookie = "__Host-approxmate-session"
 const sessionLifetimeSeconds = 7 * 24 * 60 * 60
-const recentAuthenticationMs = 5 * 60 * 1000
+export const deleteVerificationLifetimeMs = 5 * 60 * 1000
+
+// Workerd may expose a non-null empty stream even for a request without a payload.
+export async function accountRequestHasBody(request: Request): Promise<boolean> {
+  if (!request.body) return false
+  const reader = request.body.getReader()
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) return false
+      if (value.byteLength > 0) {
+        void reader.cancel().catch(() => {})
+        return true
+      }
+    }
+  } catch {
+    return true
+  } finally {
+    reader.releaseLock()
+  }
+}
 
 export function accountCookie(name: string, value: string, maxAge: number) {
   return `${name}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=Lax`
@@ -58,20 +78,21 @@ export async function getSessionAccountId(request: Request, database: Pick<D1Dat
   return row?.account_id
 }
 
-// Session expiry is immutable and set only on successful Google sign-in.
-// If session lifetimes become variable or renewable, store authentication time explicitly.
-export async function deleteRecentlyAuthenticatedAccount(
+// Deletion requires a dedicated, current provider authentication proof for this session.
+export async function deleteVerifiedAccount(
   request: Request, database: Pick<D1Database, "prepare">,
 ): Promise<"deleted" | "signed-out" | "reauth-required"> {
   const token = readAccountToken(request, sessionCookie)
   if (!token) return "signed-out"
   const hash = await accountTokenHash(token)
   const now = Date.now()
-  const latestExpiry = now + sessionLifetimeSeconds * 1000
   // Authorize in the destructive SQL statement itself so a revoked session cannot delete an account.
   const deleted = await database.prepare(
-    "DELETE FROM accounts WHERE id = (SELECT account_id FROM account_sessions WHERE token_hash = ? AND expires_at > ? AND expires_at <= ?) RETURNING id",
-  ).bind(hash, latestExpiry - recentAuthenticationMs, latestExpiry).first()
+    `DELETE FROM accounts WHERE id = (SELECT s.account_id FROM account_sessions s
+      JOIN account_delete_verifications v ON v.session_hash = s.token_hash
+      WHERE s.token_hash = ? AND s.expires_at > ? AND v.consumed = 1
+      AND v.expires_at > ? AND v.verified_auth_at > ? AND v.verified_auth_at <= ?) RETURNING id`,
+  ).bind(hash, now, now, now - deleteVerificationLifetimeMs, now).first()
   if (deleted) return "deleted"
   const active = await database.prepare(
     "SELECT account_id FROM account_sessions WHERE token_hash = ? AND expires_at > ?",

@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import type { SQLInputValue } from "node:sqlite"
+import { accountTokenHash, deleteVerificationLifetimeMs } from "./accountSessions"
 
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite")
 
 export function createAccountTestDb() {
   const sqlite = new DatabaseSync(":memory:")
-  for (const file of ["0001_accounts.sql", "0002_google_sign_in.sql", "0003_account_comparisons.sql"]) {
+  for (const file of ["0001_accounts.sql", "0002_google_sign_in.sql", "0003_account_comparisons.sql", "0004_account_delete_verification.sql"]) {
     sqlite.exec(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"))
   }
 
@@ -42,4 +43,13 @@ export function asAccountTestDatabase(sqlite: import("node:sqlite").DatabaseSync
       }
     },
   } as unknown as D1Database
+}
+
+// Synthetic fixture only; provider-integrated tests exercise the real verification callback.
+export async function seedDeleteVerification(sqlite: import("node:sqlite").DatabaseSync, cookie: string, now = Date.now()) {
+  const token = cookie.split("=")[1]
+  const hash = await accountTokenHash(token)
+  sqlite.prepare(`INSERT INTO account_delete_verifications
+    (session_hash, state_hash, code_verifier, nonce, expires_at, consumed, verified_auth_at)
+    VALUES (?, ?, '', '', ?, 1, ?)`).run(hash, crypto.randomUUID(), now + deleteVerificationLifetimeMs, now)
 }

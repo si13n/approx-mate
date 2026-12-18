@@ -4,7 +4,7 @@ import { accountDeletePath } from "./accountDelete"
 import { insertAccountComparison } from "./accountComparisons"
 import { accountTokenHash, createAccountSession, getSessionAccountId } from "./accountSessions"
 import staging from "./accountStaging"
-import { createAccountTestDb } from "./accountTestDb"
+import { createAccountTestDb, seedDeleteVerification } from "./accountTestDb"
 
 const origin = "https://staging.example.com"
 const issuer = "https://accounts.google.com"
@@ -62,6 +62,7 @@ beforeEach(async () => {
   alice = await signIn("alice")
   aliceOther = await signIn("alice")
   bob = await signIn("bob")
+  await seedDeleteVerification(fixture.sqlite, alice, now)
   aliceId = (await getSessionAccountId(req("/", alice), fixture.database))!
   bobId = (await getSessionAccountId(req("/", bob), fixture.database))!
   await insertAccountComparison(fixture.database, aliceId, snapshot("Alice"))
@@ -87,9 +88,11 @@ describe("gated account deletion", () => {
     expect(response.headers.getSetCookie()).toEqual([
       "__Host-approxmate-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
       "__Host-approxmate-oauth=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
+      "__Host-approxmate-delete-oauth=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
     ])
     expect(counts(aliceId)).toEqual({ accounts: 0, sessions: 0, comparisons: 0 })
     expect(counts(bobId)).toEqual({ accounts: 1, sessions: 1, comparisons: 1 })
+    expect(fixture.sqlite.prepare("SELECT count(*) AS total FROM account_delete_verifications").get()?.total).toBe(0)
     for (const cookie of [alice, aliceOther]) {
       expect(await session(cookie)).toEqual({ status: "signed-out" })
       expect((await comparisons(cookie)).status).toBe(401)
@@ -98,6 +101,11 @@ describe("gated account deletion", () => {
     }
     expect(await session(bob)).toEqual({ status: "signed-in" })
     expect(await (await comparisons(bob)).json()).toEqual({ comparisons: [snapshot("Bob")], nextCursor: null })
+  })
+
+  it("accepts an empty request stream without accepting a payload", async () => {
+    expect((await remove(alice, { body: "{}" })).status).toBe(400)
+    expect((await remove(alice, { body: "" })).status).toBe(200)
   })
 
   it("creates an empty new account if the same identity signs in later; old cookies stay revoked", async () => {
@@ -112,7 +120,9 @@ describe("gated account deletion", () => {
     expect(await session(newCookie)).toEqual({ status: "signed-in" })
   })
 
-  it("requires a fresh app session, rejects old and future-invalid sessions, and permits fresh sign-in", async () => {
+  it("requires a fresh provider proof scoped to the session, not a fresh app sign-in", async () => {
+    expect((await remove(aliceOther)).status).toBe(403)
+    expect((await remove(bob)).status).toBe(403)
     vi.setSystemTime(now + 5 * 60 * 1000)
     const stale = await remove(alice)
     expect(stale.status).toBe(403)
@@ -123,6 +133,8 @@ describe("gated account deletion", () => {
     expect((await remove(alice)).status).toBe(403)
     vi.setSystemTime(now + 5 * 60 * 1000)
     const fresh = await signIn("alice")
+    expect((await remove(fresh)).status).toBe(403)
+    await seedDeleteVerification(fixture.sqlite, fresh)
     expect((await remove(fresh)).status).toBe(200)
     expect(counts(aliceId).accounts).toBe(0)
   })
