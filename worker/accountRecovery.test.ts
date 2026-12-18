@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { createHmac, randomBytes } from "node:crypto"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -9,51 +10,11 @@ import { insertAccountComparison } from "./accountComparisons"
 import { createAccountSession, getSessionAccountId } from "./accountSessions"
 import staging from "./accountStaging"
 import { asAccountTestDatabase, createAccountTestDb, seedDeleteVerification } from "./accountTestDb"
+import { beginRecoveryMutation, latestRecoveryAnchor, publishRecoveryCheckpoint, reconcileFixtureEvidence, sealFixtureEvidence, type EvidenceAnchor, type SealedEvidence, type CleanCheckpoint, type DirtyCheckpoint } from "./accountRecoveryEvidence.test-support"
 
 const { DatabaseSync: Sqlite, backup } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite")
 const origin = "https://recovery-fixture.example.com"
 const issuer = "https://accounts.google.com"
-const accountColumns = "id, issuer, subject"
-const comparisonColumns = "account_id, id, saved_at, snapshot"
-
-function assertIntegrity(db: DatabaseSync) {
-  if (db.prepare("PRAGMA integrity_check").get()?.integrity_check !== "ok" ||
-      db.prepare("PRAGMA foreign_key_check").all().length !== 0) {
-    throw new Error("Unusable recovery database")
-  }
-}
-
-// Test-only reference procedure. A complete, independently trusted post-deletion source
-// is a precondition, not something SQLite integrity checks can establish.
-function reconcileFixture(restored: DatabaseSync, verifiedCurrent?: DatabaseSync) {
-  if (!verifiedCurrent || verifiedCurrent === restored) throw new Error("Independent current evidence required")
-  assertIntegrity(verifiedCurrent)
-  assertIntegrity(restored)
-  const currentAccounts = new Set(verifiedCurrent.prepare(`SELECT ${accountColumns} FROM accounts`).all().map(row => JSON.stringify(row)))
-  const currentComparisons = new Set(verifiedCurrent.prepare(`SELECT ${comparisonColumns} FROM account_comparisons`).all().map(row => JSON.stringify(row)))
-
-  restored.exec("BEGIN")
-  try {
-    for (const row of restored.prepare(`SELECT ${accountColumns} FROM accounts`).all()) {
-      if (!currentAccounts.has(JSON.stringify(row))) {
-        restored.prepare("DELETE FROM accounts WHERE id = ?").run(row.id)
-      }
-    }
-    for (const row of restored.prepare(`SELECT ${comparisonColumns} FROM account_comparisons`).all()) {
-      if (!currentComparisons.has(JSON.stringify(row))) {
-        restored.prepare("DELETE FROM account_comparisons WHERE account_id = ? AND id = ?").run(row.account_id, row.id)
-      }
-    }
-    // Even sessions belonging to retained accounts might have been revoked since the backup.
-    restored.exec("DELETE FROM account_sessions; DELETE FROM account_oauth_transactions")
-    assertIntegrity(restored)
-    restored.exec("COMMIT")
-  } catch (error) {
-    restored.exec("ROLLBACK")
-    throw error
-  }
-}
-
 function request(path: string, cookie?: string, method = "GET", headers: HeadersInit = {}) {
   const requestHeaders = new Headers(headers)
   if (cookie) requestHeaders.set("Cookie", cookie)
@@ -85,11 +46,23 @@ describe("offline account recovery rehearsal (synthetic SQLite)", () => {
   let directory: string
   let live: ReturnType<typeof createAccountTestDb>
   let restored: DatabaseSync
-  let evidence: DatabaseSync
+  let evidence: SealedEvidence
+  let oldEvidence: SealedEvidence
+  let originalAuthority: CleanCheckpoint
+  let dirtyAuthority: DirtyCheckpoint
+  let anchor: EvidenceAnchor
+  let key: Buffer
+  let evidencePath: string
+  const checkpoint = { target: "synthetic-recovery-db", sequence: 2 }
+
   let alice: Awaited<ReturnType<typeof signIn>>
   let bob: Awaited<ReturnType<typeof signIn>>
   let bobOther: Awaited<ReturnType<typeof signIn>>
   let aliceNew: Awaited<ReturnType<typeof signIn>>
+
+  function reconcile(candidate: SealedEvidence = evidence, expected: EvidenceAnchor = anchor, secret = key) {
+    reconcileFixtureEvidence(restored, candidate, expected, secret)
+  }
 
   beforeEach(async () => {
     directory = mkdtempSync(join(tmpdir(), "approxmate-recovery-test-"))
@@ -111,9 +84,14 @@ describe("offline account recovery rehearsal (synthetic SQLite)", () => {
     const previousPath = join(directory, "before.sqlite")
     await backup(sqlite, previousPath)
     restored = new Sqlite(previousPath)
+    key = randomBytes(32)
+    const initial = { ...checkpoint, sequence: 1, status: "dirty" } as const
+    oldEvidence = sealFixtureEvidence(sqlite, initial, key)
+    originalAuthority = publishRecoveryCheckpoint(initial, oldEvidence, key)
+    dirtyAuthority = beginRecoveryMutation(originalAuthority)
     expect((await removeComparison(database, bob.cookie, "shared")).status).toBe(200)
     expect((await removeComparison(database, bob.cookie, "replaced")).status).toBe(200)
-    await insertAccountComparison(database, bob.id, snapshot("replaced", "25000", 2000))
+    await insertAccountComparison(database, bob.id, snapshot("replaced", "25000", 1000))
     await insertAccountComparison(database, bob.id, snapshot("new-after-backup"))
     expect((await staging.fetch(request("/api/account", alice.cookie, "DELETE", {
       Origin: origin, "X-ApproxMate-Confirm": "delete-account",
@@ -121,15 +99,16 @@ describe("offline account recovery rehearsal (synthetic SQLite)", () => {
     expect((await staging.fetch(request("/api/account/logout", bobOther.cookie, "POST", { Origin: origin }), env(database))).status).toBe(200)
     aliceNew = await signIn(database, "synthetic-alice")
     expect(aliceNew.id).not.toBe(alice.id)
-    // An independently captured, read-only snapshot of the known current state.
-    // In a real incident its completeness and provenance must be verified outside the restore.
-    const evidencePath = join(directory, "current.sqlite")
-    await backup(sqlite, evidencePath)
-    evidence = new Sqlite(evidencePath, { readOnly: true })
+    // Capture current commitments while the synthetic source is frozen. The
+    // external authority is modeled by a separate checkpoint anchor, not the file.
+    evidence = sealFixtureEvidence(sqlite, dirtyAuthority, key)
+    anchor = latestRecoveryAnchor(publishRecoveryCheckpoint(dirtyAuthority, evidence, key))
+    evidencePath = join(directory, "current-evidence.json")
+    writeFileSync(evidencePath, JSON.stringify(evidence), { mode: 0o600 })
+    evidence = JSON.parse(readFileSync(evidencePath, "utf8"))
   })
 
   afterEach(() => {
-    evidence?.close()
     restored?.close()
     live?.sqlite.close()
     if (directory) rmSync(directory, { recursive: true, force: true })
@@ -144,8 +123,8 @@ describe("offline account recovery rehearsal (synthetic SQLite)", () => {
     expect((await staging.fetch(request("/api/account/comparisons?id=shared", bob.cookie), env(database))).status).toBe(200)
     expect(await getSessionAccountId(request("/", bobOther.cookie), database)).toBe(bob.id)
 
-    reconcileFixture(restored, evidence)
-    reconcileFixture(restored, evidence) // Retry is idempotent.
+    reconcile()
+    reconcile() // Retry is idempotent.
     expect(count(restored, "accounts")).toBe(1)
     expect(count(restored, "account_comparisons")).toBe(1)
     expect(count(restored, "account_sessions")).toBe(0)
@@ -170,39 +149,115 @@ describe("offline account recovery rehearsal (synthetic SQLite)", () => {
     expect(await (await staging.fetch(request("/api/account/comparisons", freshAlice.cookie), env(database))).json())
       .toEqual({ comparisons: [], nextCursor: null })
     // The independently captured evidence and current database were not mutated.
-    expect(count(evidence, "account_comparisons")).toBe(3)
+    expect(JSON.parse(readFileSync(evidencePath, "utf8"))).toEqual(evidence)
     expect(count(live.sqlite, "account_comparisons")).toBe(3)
   })
 
-  it("fails closed if the independent source cannot supply the comparison inventory", () => {
+  it("fails closed when the current source or restored schema is incomplete or unknown", () => {
     const incomplete = new Sqlite(":memory:")
     try {
       incomplete.exec("CREATE TABLE accounts (id TEXT PRIMARY KEY, issuer TEXT, subject TEXT)")
-      expect(() => reconcileFixture(restored, incomplete)).toThrow()
-      expect(count(restored, "accounts")).toBe(2)
-      expect(count(restored, "account_comparisons")).toBe(4)
-      expect(count(restored, "account_sessions")).toBe(3)
-      expect(count(restored, "account_oauth_transactions")).toBe(1)
+      expect(() => sealFixtureEvidence(incomplete, checkpoint, key)).toThrow("Unsupported recovery schema")
+      restored.exec("CREATE TABLE unknown_private_data (value TEXT)")
+      expect(() => reconcile()).toThrow("Unsupported recovery schema")
+    } finally { incomplete.close() }
+    expect(count(restored, "accounts")).toBe(2)
+    expect(count(restored, "account_comparisons")).toBe(4)
+    expect(count(restored, "account_sessions")).toBe(3)
+    expect(count(restored, "account_oauth_transactions")).toBe(1)
     expect(count(restored, "account_delete_verifications")).toBe(2)
-    } finally {
-      incomplete.close()
+  })
+
+  it("contains no raw account, comparison, or credential data in the independent inventory", () => {
+    const serialized = readFileSync(evidencePath, "utf8")
+    for (const value of ["synthetic-alice", "synthetic-bob", issuer, alice.id, bob.id, '"amount":"20000"', '"amount":"25000"',
+      "new-after-backup", "synthetic-state", "synthetic-verifier", alice.cookie, bob.cookie]) {
+      expect(serialized).not.toContain(value)
+    }
+    const body = JSON.parse(evidence.payload)
+    expect(body.accounts).toHaveLength(2)
+    expect(body.comparisons).toHaveLength(3)
+    expect([...body.accounts, ...body.comparisons].every((tag: string) => /^[a-f0-9]{64}$/.test(tag))).toBe(true)
+  })
+
+  it("rejects absent, altered, older, same-sequence substituted, wrong-target or wrong-key evidence before mutation", () => {
+    expect(() => reconcileFixtureEvidence(restored, undefined, anchor, key)).toThrow("Independent latest recovery evidence required")
+    expect(() => reconcileFixtureEvidence(restored, evidence, undefined, key)).toThrow("Independent latest recovery evidence required")
+    const modified = JSON.parse(evidence.payload)
+    modified.comparisons.pop()
+    expect(() => reconcile({ ...evidence, payload: JSON.stringify(modified) })).toThrow("authentication")
+    expect(() => reconcile(oldEvidence)).toThrow("authentication")
+    expect(() => reconcile(evidence, { ...anchor, target: "other-db" })).toThrow("checkpoint")
+    expect(() => reconcile(evidence, { ...anchor, sequence: 3 })).toThrow("checkpoint")
+    const substitute = sealFixtureEvidence(restored, checkpoint, key)
+    expect(() => reconcile(substitute)).toThrow("authentication")
+    expect(() => reconcile(evidence, anchor, randomBytes(32))).toThrow("authentication")
+    expect(count(restored, "accounts")).toBe(2)
+    expect(count(restored, "account_comparisons")).toBe(4)
+    expect(count(restored, "account_sessions")).toBe(3)
+    expect(count(restored, "account_oauth_transactions")).toBe(1)
+    expect(count(restored, "account_delete_verifications")).toBe(2)
+  })
+
+  it("rejects malformed or unsupported evidence even when its envelope is authenticated", () => {
+    const valid = JSON.parse(evidence.payload)
+    for (const body of [
+      { ...valid, version: 2 },
+      { ...valid, accounts: [...valid.accounts, valid.accounts[0]] },
+      { ...valid, comparisons: ["raw-private-data"] },
+      { ...valid, unexpected: true },
+    ]) {
+      const payload = JSON.stringify(body)
+      const mac = createHmac("sha256", key).update("approxmate/recovery/v1/manifest").update("\0").update(payload).digest("hex")
+      expect(() => reconcile({ payload, mac }, { ...anchor, mac })).toThrow("format")
+    }
+    expect(count(restored, "accounts")).toBe(2)
+    expect(count(restored, "account_comparisons")).toBe(4)
+  })
+
+  it("allows an authenticated complete empty inventory without resurrecting any data", () => {
+    const next = beginRecoveryMutation(publishRecoveryCheckpoint(dirtyAuthority, evidence, key))
+    live.sqlite.exec("DELETE FROM accounts")
+    const empty = sealFixtureEvidence(live.sqlite, next, key)
+    reconcile(empty, latestRecoveryAnchor(publishRecoveryCheckpoint(next, empty, key)))
+    for (const table of ["accounts", "account_comparisons", "account_sessions", "account_oauth_transactions", "account_delete_verifications"]) {
+      expect(count(restored, table)).toBe(0)
     }
   })
 
-  it("refuses reconciliation without independent evidence and rolls back a partial failure", () => {
-    expect(() => reconcileFixture(restored)).toThrow("Independent current evidence required")
-    expect(() => reconcileFixture(restored, restored)).toThrow("Independent current evidence required")
+  it("does not reuse a clean checkpoint after the external authority marks a mutation dirty", () => {
+    expect(latestRecoveryAnchor(originalAuthority).mac).toBe(oldEvidence.mac)
+    expect(dirtyAuthority.sequence).toBe(originalAuthority.sequence + 1)
+    expect(() => latestRecoveryAnchor(undefined)).toThrow("keep storage offline")
+    expect(() => latestRecoveryAnchor(dirtyAuthority)).toThrow("keep storage offline")
+    expect(() => publishRecoveryCheckpoint(dirtyAuthority, oldEvidence, key)).toThrow("checkpoint")
+    const current = publishRecoveryCheckpoint(dirtyAuthority, evidence, key)
+    expect(latestRecoveryAnchor(current)).toEqual(anchor)
+    // An interruption before publication leaves the authoritative state dirty;
+    // a valid previous signature is never sufficient to reopen.
+    expect(() => latestRecoveryAnchor(beginRecoveryMutation(current))).toThrow("keep storage offline")
+  })
+
+  it("rolls back when a trigger silently changes an expected retained row", () => {
+    restored.exec(`CREATE TRIGGER mutate_keep AFTER DELETE ON account_comparisons WHEN OLD.id = 'shared'
+      BEGIN UPDATE account_comparisons SET saved_at = saved_at + 1 WHERE id = 'keep'; END`)
+    expect(() => reconcile()).toThrow("inventory mismatch")
     expect(count(restored, "accounts")).toBe(2)
     expect(count(restored, "account_comparisons")).toBe(4)
+    expect(count(restored, "account_sessions")).toBe(3)
+    expect(restored.prepare("SELECT saved_at FROM account_comparisons WHERE id = 'keep'").get()?.saved_at).toBe(1000)
+  })
+
+  it("rolls back a partial failure", () => {
     restored.exec("CREATE TRIGGER fail_revoke BEFORE DELETE ON account_oauth_transactions BEGIN SELECT RAISE(ABORT, 'fixture failure'); END")
-    expect(() => reconcileFixture(restored, evidence)).toThrow("fixture failure")
+    expect(() => reconcile()).toThrow("fixture failure")
     expect(count(restored, "accounts")).toBe(2)
     expect(count(restored, "account_comparisons")).toBe(4)
     expect(count(restored, "account_sessions")).toBe(3)
     expect(count(restored, "account_oauth_transactions")).toBe(1)
     expect(count(restored, "account_delete_verifications")).toBe(2)
     restored.exec("DROP TRIGGER fail_revoke")
-    reconcileFixture(restored, evidence)
+    reconcile()
     expect(count(restored, "account_comparisons")).toBe(1)
     expect(count(restored, "account_sessions")).toBe(0)
     expect(count(restored, "account_oauth_transactions")).toBe(0)
