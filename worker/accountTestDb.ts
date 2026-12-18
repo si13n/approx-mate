@@ -51,5 +51,5 @@ export async function seedDeleteVerification(sqlite: import("node:sqlite").Datab
   const hash = await accountTokenHash(token)
   sqlite.prepare(`INSERT INTO account_delete_verifications
     (session_hash, state_hash, code_verifier, nonce, expires_at, consumed, verified_auth_at)
-    VALUES (?, ?, '', '', ?, 1, ?)`).run(hash, crypto.randomUUID(), now + deleteVerificationLifetimeMs, now)
+    VALUES (?, ?, '', '', ?, 1, ?)`).run(hash, await accountTokenHash(crypto.randomUUID()), now + deleteVerificationLifetimeMs, now)
 }

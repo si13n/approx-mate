@@ -10,7 +10,7 @@ export interface AccountDeleteEnv {
   ACCOUNT_DELETE?: string
 }
 
-export async function getAccountDeleteResponse(request: Request, env: AccountDeleteEnv): Promise<Response> {
+export async function getAccountDeleteResponse(request: Request, env: AccountDeleteEnv, expectedVerification?: string): Promise<Response> {
   const { ACCOUNT_DB: database, ACCOUNT_ORIGIN: origin } = env
   const url = new URL(request.url)
   // Independent opt-in. Never enable this operation solely by enabling comparison reads/deletes.
@@ -24,7 +24,7 @@ export async function getAccountDeleteResponse(request: Request, env: AccountDel
   }
 
   try {
-    const status = await deleteVerifiedAccount(request, database)
+    const status = await deleteVerifiedAccount(request, database, expectedVerification)
     if (status === "signed-out") return accountJson(status, 401)
     if (status === "reauth-required") return accountJson(status, 403)
 

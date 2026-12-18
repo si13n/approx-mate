@@ -1,3 +1,4 @@
+import { deletePagePath, getDeletePageResponse, isDeletePageAvailable, isDeletePagePath, redirectDeletePageCallback } from "./accountDeletePage"
 import { googleDeleteStartPath } from "./accountDeleteVerification"
 import { accountDeletePath, getAccountDeleteResponse, type AccountDeleteEnv } from "./accountDelete"
 import { getAccountComparisonDelete, isAccountComparisonDeleteRequest, type AccountComparisonDeleteEnv } from "./accountComparisonDelete"
@@ -34,8 +35,10 @@ const page = `<!doctype html>
 export default {
   async fetch(request: Request, env: GoogleAccountEnv & AccountComparisonDeleteEnv & AccountDeleteEnv) {
     const { pathname } = new URL(request.url)
+    if (isDeletePagePath(pathname)) return getDeletePageResponse(request, env)
     if (pathname === googleStartPath || pathname === googleDeleteStartPath || pathname === googleCallbackPath) {
-      return getGoogleSignInResponse(request, env)
+      const response = await getGoogleSignInResponse(request, env)
+      return pathname === googleCallbackPath ? redirectDeletePageCallback(request, response) : response
     }
     if (pathname === "/api/account/session" || pathname === "/api/account/logout") {
       return getAccountSessionResponse(request, env.ACCOUNT_DB)
@@ -57,7 +60,8 @@ export default {
     if (request.method !== "GET") {
       return new Response(null, { status: 405, headers: { Allow: "GET" } })
     }
-    return new Response(page, {
+    const showDelete = isDeletePageAvailable(request, env)
+    return new Response(showDelete ? page.replace("</main>", `<p><a href="${deletePagePath}">Delete your account</a></p></main>`) : page, {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "private, no-store",

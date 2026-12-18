@@ -78,9 +78,24 @@ export async function getSessionAccountId(request: Request, database: Pick<D1Dat
   return row?.account_id
 }
 
+const deleteProofPredicate = `s.token_hash = ? AND s.expires_at > ? AND v.consumed = 1
+      AND v.expires_at > ? AND v.verified_auth_at > ? AND v.verified_auth_at <= ?`
+
+// A UI confirmation is tied to the exact proof rendered, never a caller-selected identity.
+export async function getCurrentDeleteVerification(request: Request, database: Pick<D1Database, "prepare">) {
+  const token = readAccountToken(request, sessionCookie)
+  if (!token) return
+  const hash = await accountTokenHash(token)
+  const now = Date.now()
+  const row = await database.prepare(`SELECT v.state_hash FROM account_sessions s
+      JOIN account_delete_verifications v ON v.session_hash = s.token_hash WHERE ${deleteProofPredicate}`)
+    .bind(hash, now, now, now - deleteVerificationLifetimeMs, now).first<{ state_hash: string }>()
+  return row?.state_hash
+}
+
 // Deletion requires a dedicated, current provider authentication proof for this session.
 export async function deleteVerifiedAccount(
-  request: Request, database: Pick<D1Database, "prepare">,
+  request: Request, database: Pick<D1Database, "prepare">, expectedVerification?: string,
 ): Promise<"deleted" | "signed-out" | "reauth-required"> {
   const token = readAccountToken(request, sessionCookie)
   if (!token) return "signed-out"
@@ -90,9 +105,9 @@ export async function deleteVerifiedAccount(
   const deleted = await database.prepare(
     `DELETE FROM accounts WHERE id = (SELECT s.account_id FROM account_sessions s
       JOIN account_delete_verifications v ON v.session_hash = s.token_hash
-      WHERE s.token_hash = ? AND s.expires_at > ? AND v.consumed = 1
-      AND v.expires_at > ? AND v.verified_auth_at > ? AND v.verified_auth_at <= ?) RETURNING id`,
-  ).bind(hash, now, now, now - deleteVerificationLifetimeMs, now).first()
+      WHERE ${deleteProofPredicate}
+      AND (? IS NULL OR v.state_hash = ?)) RETURNING id`,
+  ).bind(hash, now, now, now - deleteVerificationLifetimeMs, now, expectedVerification ?? null, expectedVerification ?? null).first()
   if (deleted) return "deleted"
   const active = await database.prepare(
     "SELECT account_id FROM account_sessions WHERE token_hash = ? AND expires_at > ?",
