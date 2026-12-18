@@ -4,6 +4,7 @@
   --home-body: 16px;
   --home-meta: 14px;
   --home-section-gap: 24px;
+  --home-slider-gap: 8px;
   background: var(--color-page);
 }
 
@@ -14,7 +15,7 @@
   flex-direction: column;
 }
 
-/* The hero, amount controls and result share one width and vertical rhythm. */
+/* The hero and calculator share one width, with a tighter preview rhythm. */
 .home-main {
   display: flex;
   flex: 1 0 auto;
@@ -66,11 +67,11 @@
 }
 
 .home-calculator-region {
-  gap: var(--home-section-gap);
+  gap: var(--home-slider-gap);
 }
 
 .home-calculator-controls {
-  gap: 8px;
+  gap: var(--home-slider-gap);
 }
 
 .home-amount {
@@ -230,7 +231,7 @@ input[type="range"].new-home-salary-slider::-moz-range-thumb {
 }
 
 .home-result {
-  gap: 8px;
+  gap: 24px;
 }
 
 .home-result__main,
@@ -256,18 +257,10 @@ input[type="range"].new-home-salary-slider::-moz-range-thumb {
   white-space: nowrap;
 }
 
-.home-result__assumptions {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--home-meta);
-  line-height: 1.5;
-}
-
 .home-result__cta {
   width: fit-content;
   max-width: 100%;
   min-height: 48px;
-  margin-top: 8px;
   padding: 10px 16px;
   border-radius: 10px;
   font-size: var(--home-body);
@@ -291,11 +284,26 @@ input[type="range"].new-home-salary-slider::-moz-range-thumb {
   }
 
   .home-main { padding-block: 40px; }
+
+  /* At wider widths the edge labels can sit beside the centred result.
+     Keep them in normal flow on mobile so longer amounts cannot overlap. */
+  .home-slider { position: relative; }
+
+  .home-slider__labels {
+    position: absolute;
+    top: 100%;
+    pointer-events: none;
+  }
 }
 
 @media (min-width: 75rem) {
   .home-page {
     --home-heading: 64px;
     --home-number: 56px;
+  }
+
+  .home-main {
+    justify-content: flex-start;
+    padding-top: clamp(24px, 6.5vh, 72px);
   }
 }

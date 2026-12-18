@@ -16,7 +16,6 @@ interface SiteCopy {
     preview: string
     slider: string
     takeHome: string
-    country: string
     action: string
   }
   recommended: {
@@ -37,7 +36,6 @@ export const siteCopy: Record<Lang, SiteCopy> = {
       preview: "Salary calculator preview",
       slider: "Monthly gross salary in PLN",
       takeHome: "You keep",
-      country: "Poland",
       action: "Calculate in detail",
     },
     recommended: {
@@ -60,7 +58,6 @@ export const siteCopy: Record<Lang, SiteCopy> = {
       preview: "Podgląd kalkulatora wynagrodzeń",
       slider: "Miesięczne wynagrodzenie brutto w PLN",
       takeHome: "Na rękę",
-      country: "Polska",
       action: "Zobacz szczegółowe obliczenia",
     },
     recommended: {
@@ -83,7 +80,6 @@ export const siteCopy: Record<Lang, SiteCopy> = {
       preview: "Попередній розрахунок зарплати",
       slider: "Місячна зарплата брутто в PLN",
       takeHome: "На руки",
-      country: "Польща",
       action: "Детальний розрахунок",
     },
     recommended: {

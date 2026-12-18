@@ -82,7 +82,7 @@ test('opening Calculator with no stored home scenario uses its defaults', async 
   await expect(calculatorPage.grossMode).not.toBeChecked()
 })
 
-test('uses a consistent responsive homepage type scale and section gaps in every language', async ({ page }) => {
+test('uses a compact responsive homepage preview and consistent type scale in every language', async ({ page }) => {
   for (const lang of ['en', 'pl', 'ua']) {
     await page.goto('/')
     await page.locator('#language-select').selectOption(lang)
@@ -90,6 +90,12 @@ test('uses a consistent responsive homepage type scale and section gaps in every
       await page.setViewportSize({ width, height: width < 768 ? 844 : 938 })
       await page.evaluate(() => document.fonts.ready)
       const input = page.locator('.home-amount__value')
+      await expect(page.locator('.home-result__assumptions')).toHaveCount(0)
+      await input.fill('22000')
+      await input.blur()
+      if (width === 390 || width === 1440) {
+        await test.info().attach(`homepage-${lang}-${width}`, { body: await page.screenshot(), contentType: 'image/png' })
+      }
       await page.locator('.new-home-salary-slider').press('End')
       await expect(input).toHaveValue(/^100\s000$/)
       const layout = await page.evaluate(() => {
@@ -99,15 +105,21 @@ test('uses a consistent responsive homepage type scale and section gaps in every
         const controls = box('.home-calculator-controls')
         const result = box('.home-result')
         const main = box('.home-result__main')
-        const assumptions = box('.home-result__assumptions')
+        const amount = box('.home-amount')
+        const track = box('.home-slider__track-area')
+        const center = track.top + track.height / 2
+        const labels = Array.from(get('.home-slider__labels').children, element => element.getBoundingClientRect())
         const selectors = ['.home-hero__title', '.home-hero__subtitle', '.home-amount__value', '.home-amount__unit',
           '.home-slider__labels', '.home-result__lead', '.home-result__value', '.home-result__currency',
-          '.home-result__assumptions', '.home-result__cta']
+          '.home-result__cta']
         const fontSizes = new Set(selectors.map(selector => getComputedStyle(get(selector)).fontSize))
         return {
           gaps: [controls.top - hero.bottom, result.top - controls.bottom],
           widths: [hero.width, controls.width, result.width],
-          resultGap: assumptions.top - main.bottom,
+          resultGap: box('.home-result__cta').top - main.bottom,
+          topGap: hero.top - box('header').bottom,
+          sliderGaps: [center - amount.bottom, main.top - center],
+          labelOverlap: labels.some(label => label.left < main.right && label.right > main.left && label.top < main.bottom && label.bottom > main.top),
           equalNumbers: getComputedStyle(get('.home-amount__value')).fontSize === getComputedStyle(get('.home-result__value')).fontSize,
           typeSizes: fontSizes.size,
           overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -128,11 +140,14 @@ test('uses a consistent responsive homepage type scale and section gaps in every
           sliderHeight: box('.new-home-salary-slider').height,
         }
       })
-      expect(layout.gaps[0]).toBeCloseTo(layout.gaps[1], 0)
+      expect(layout.gaps[1]).toBeCloseTo(8, 0)
+      expect(layout.labelOverlap).toBe(false)
+      if (width >= 768) expect(layout.sliderGaps[0]).toBeCloseTo(layout.sliderGaps[1], 0)
+      if (width >= 1200) expect(layout.topGap).toBeLessThanOrEqual(72)
       expect(layout.gaps[0]).toBe(width < 768 ? 24 : 32)
       expect(layout.widths[0]).toBeCloseTo(layout.widths[1], 0)
       expect(layout.widths[1]).toBeCloseTo(layout.widths[2], 0)
-      expect(layout.resultGap).toBeCloseTo(8, 0)
+      expect(layout.resultGap).toBeCloseTo(24, 0)
       expect(layout.equalNumbers).toBe(true)
       expect(layout.typeSizes).toBeLessThanOrEqual(width >= 1200 ? 4 : 3)
       expect(layout.overflow).toBe(false)
