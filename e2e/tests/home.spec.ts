@@ -155,7 +155,7 @@ test('uses a compact responsive homepage preview and consistent type scale in ev
       expect(layout.gaps[0]).toBe(width < 768 ? 24 : 32)
       expect(layout.widths[0]).toBeCloseTo(layout.widths[1], 0)
       expect(layout.widths[1]).toBeCloseTo(layout.widths[2], 0)
-      expect(layout.resultGap).toBeCloseTo(24, 0)
+      expect(layout.resultGap).toBeCloseTo(36, 0)
       expect(layout.equalNumbers).toBe(true)
       expect(layout.typeSizes).toBeLessThanOrEqual(width >= 1200 ? 4 : 3)
       expect(layout.overflow).toBe(false)

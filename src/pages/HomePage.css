@@ -251,7 +251,7 @@ input[type="range"].new-home-salary-slider::-moz-range-thumb {
 }
 
 .home-result {
-  gap: 24px;
+  gap: 36px;
 }
 
 .home-result__lead {
@@ -275,7 +275,7 @@ input[type="range"].new-home-salary-slider::-moz-range-thumb {
   padding: 10px 16px;
   border-radius: 10px;
   font-size: var(--home-body);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
