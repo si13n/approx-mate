@@ -143,7 +143,7 @@ test('uses a compact responsive homepage preview and consistent type scale in ev
       expect(layout.gaps[1]).toBeCloseTo(8, 0)
       expect(layout.labelOverlap).toBe(false)
       if (width >= 768) expect(layout.sliderGaps[0]).toBeCloseTo(layout.sliderGaps[1], 0)
-      if (width >= 1200) expect(layout.topGap).toBeLessThanOrEqual(72)
+      if (width >= 1200) expect(layout.topGap).toBeLessThanOrEqual(100)
       expect(layout.gaps[0]).toBe(width < 768 ? 24 : 32)
       expect(layout.widths[0]).toBeCloseTo(layout.widths[1], 0)
       expect(layout.widths[1]).toBeCloseTo(layout.widths[2], 0)
@@ -162,4 +162,17 @@ test('uses a compact responsive homepage preview and consistent type scale in ev
       await expect(page.locator('.home-result__cta')).toBeFocused()
     }
   }
+})
+
+test('keeps the hero higher in a tall desktop viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 1411, height: 1263 })
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  const topGap = await page.evaluate(() =>
+    document.querySelector('.home-hero')!.getBoundingClientRect().top -
+    document.querySelector('header')!.getBoundingClientRect().bottom
+  )
+  expect(topGap).toBeGreaterThanOrEqual(24)
+  expect(topGap).toBeLessThanOrEqual(165)
+  await test.info().attach('homepage-tall-desktop', { body: await page.screenshot(), contentType: 'image/png' })
 })

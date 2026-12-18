@@ -304,6 +304,19 @@ input[type="range"].new-home-salary-slider::-moz-range-thumb {
 
   .home-main {
     justify-content: flex-start;
-    padding-top: clamp(24px, 6.5vh, 72px);
+    padding-block: 0 40px;
+    gap: 0;
   }
+
+  /* Allocate about a quarter of the spare vertical room above the hero,
+     rather than centring the entire calculator in a tall viewport. */
+  .home-main::before,
+  .home-main::after {
+    content: "";
+    flex: 1 0 0;
+  }
+
+  .home-main::before { min-height: 24px; }
+  .home-main::after { flex-grow: 3; }
+  .home-calculator-region { margin-top: var(--home-section-gap); }
 }
