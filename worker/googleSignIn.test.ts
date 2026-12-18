@@ -213,6 +213,20 @@ describe("purpose-bound Google account deletion verification", () => {
     }), env)).status).toBe(303)
   })
 
+  it("returns a signed UI verification to the localized explicit confirmation without deleting", async () => {
+    const flow = await begin(new Request(origin + "/account/delete/verify?lang=pl", {
+      method: "POST", headers: { Origin: origin, Cookie: alice }, body: "",
+    }))
+    googleResponses(flow, "alice", { auth_time: authNow() })
+    const cookies = flow.response.headers.getSetCookie().map(cookie => cookie.split(";")[0]).join("; ")
+    const response = await staging.fetch(new Request(flow.href, { headers: { Cookie: alice + "; " + cookies } }), env)
+    expect(response.status).toBe(303)
+    expect(response.headers.get("Location")).toBe("/account/delete?lang=pl")
+    const page = await staging.fetch(new Request(origin + response.headers.get("Location"), { headers: { Cookie: alice } }), env)
+    expect(await page.text()).toContain("Usuń konto na zawsze")
+    expect(fixture.sqlite.prepare("SELECT count(*) AS total FROM accounts").get()?.total).toBe(2)
+  })
+
   it("verifies the same Google identity and requires separate explicit deletion; proof is session scoped and one-time", async () => {
     expect((await removeAccount(alice)).status).toBe(403)
     const flow = await begin(deleteStartRequest(alice))
