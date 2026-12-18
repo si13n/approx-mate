@@ -3,10 +3,15 @@ import {
   ClientSecretPost, Configuration, enableNonRepudiationChecks, randomPKCECodeVerifier,
 } from "openid-client"
 import {
-  accountCookie, accountJson, accountTokenHash, createAccountSession, randomAccountToken, readAccountToken,
+  accountCookie, accountJson, accountRequestHasBody, accountTokenHash, createAccountSession, randomAccountToken, readAccountToken,
 } from "./accountSessions"
+import {
+  beginDeleteVerification, clearDeleteStateCookie, consumeDeleteVerification, deleteStateCookie,
+  deletionSessionHash, finishDeleteVerification, googleDeleteStartPath,
+} from "./accountDeleteVerification"
 
 export interface GoogleAccountEnv {
+  ACCOUNT_DELETE?: string
   ACCOUNT_DB?: D1Database
   ACCOUNT_ORIGIN?: string
   GOOGLE_OAUTH_CLIENT_ID?: string
@@ -60,11 +65,14 @@ export async function getGoogleSignInResponse(request: Request, env: GoogleAccou
   const url = new URL(request.url)
   if (!db || !origin || !clientId || !secret || url.origin !== origin) return accountJson("unavailable", 503)
 
-  const start = url.pathname === googleStartPath
+  const deleteStart = url.pathname === googleDeleteStartPath
+  const start = url.pathname === googleStartPath || deleteStart
   const method = start ? "POST" : "GET"
   if (request.method !== method) return accountJson("method-not-allowed", 405, { Allow: method })
   if (start && request.headers.get("Origin") !== origin) return accountJson("forbidden", 403)
 
+  if (deleteStart && env.ACCOUNT_DELETE !== "1") return accountJson("unavailable", 503)
+  if (deleteStart && (url.search !== "" || await accountRequestHasBody(request))) return accountJson("invalid-request", 400)
   const config = googleConfiguration(clientId, secret)
   if (start) {
     const state = randomAccountToken()
@@ -77,10 +85,21 @@ export async function getGoogleSignInResponse(request: Request, env: GoogleAccou
       nonce,
       code_challenge: await calculatePKCECodeChallenge(verifier),
       code_challenge_method: "S256",
+      ...(deleteStart ? {
+        prompt: "select_account",
+        claims: JSON.stringify({ id_token: { auth_time: { essential: true } } }),
+      } : {}),
     })
 
     try {
       const now = Date.now()
+      if (deleteStart) {
+        const sessionHash = await deletionSessionHash(request)
+        if (!sessionHash || !await beginDeleteVerification(db, sessionHash, await accountTokenHash(state), verifier, nonce, now)) {
+          return accountJson("signed-out", 401)
+        }
+        return redirect(location.href, [accountCookie(deleteStateCookie, state, transactionLifetimeSeconds)])
+      }
       await db.batch([
         db.prepare("DELETE FROM account_oauth_transactions WHERE expires_at <= ?").bind(now),
         db.prepare("INSERT INTO account_oauth_transactions (state_hash, code_verifier, nonce, expires_at) VALUES (?, ?, ?, ?)")
@@ -92,22 +111,30 @@ export async function getGoogleSignInResponse(request: Request, env: GoogleAccou
     }
   }
 
-  const state = readAccountToken(request, stateCookie)
-  if (!state || url.searchParams.getAll("state").length !== 1 || url.searchParams.get("state") !== state) {
+  const state = url.searchParams.get("state")
+  const normalMatch = Boolean(state && readAccountToken(request, stateCookie) === state)
+  const deleteMatch = Boolean(state && readAccountToken(request, deleteStateCookie) === state)
+  if (!state || url.searchParams.getAll("state").length !== 1 || normalMatch === deleteMatch) {
     return accountJson("sign-in-failed", 400)
   }
-  const finished = { "Set-Cookie": clearGoogleSignInCookie }
+  if (deleteMatch && env.ACCOUNT_DELETE !== "1") return accountJson("unavailable", 503)
+  const finished = { "Set-Cookie": deleteMatch ? clearDeleteStateCookie : clearGoogleSignInCookie }
+  const sessionHash = deleteMatch ? await deletionSessionHash(request) : undefined
+  if (deleteMatch && !sessionHash) return accountJson("signed-out", 401, finished)
   let transaction: { code_verifier: string; nonce: string } | null
   try {
-    transaction = await db.prepare(
-      "DELETE FROM account_oauth_transactions WHERE state_hash = ? AND expires_at > ? RETURNING code_verifier, nonce",
-    ).bind(await accountTokenHash(state), Date.now()).first()
+    transaction = deleteMatch
+      ? await consumeDeleteVerification(db, sessionHash!, await accountTokenHash(state), Date.now())
+      : await db.prepare(
+          "DELETE FROM account_oauth_transactions WHERE state_hash = ? AND expires_at > ? RETURNING code_verifier, nonce",
+        ).bind(await accountTokenHash(state), Date.now()).first()
   } catch {
     return accountJson("unavailable", 503)
   }
   if (!transaction) return accountJson("sign-in-failed", 400, finished)
 
   let subject: string | undefined
+  let authTime: unknown
   try {
     const tokens = await authorizationCodeGrant(config, url, {
       expectedState: state,
@@ -115,12 +142,17 @@ export async function getGoogleSignInResponse(request: Request, env: GoogleAccou
       pkceCodeVerifier: transaction.code_verifier,
     })
     subject = tokens.claims()?.sub
+    authTime = tokens.claims()?.auth_time
   } catch {
     return accountJson("sign-in-failed", 400, finished)
   }
   if (!subject) return accountJson("sign-in-failed", 400, finished)
 
   try {
+    if (deleteMatch) {
+      const verified = await finishDeleteVerification(db, sessionHash!, await accountTokenHash(state), googleIssuer, subject, authTime, Date.now())
+      return accountJson(verified ? "verified" : "reauth-required", verified ? 200 : 403, finished)
+    }
     const session = await createAccountSession(request, db, { issuer: googleIssuer, subject })
     return redirect(origin + "/compare", [clearGoogleSignInCookie, session])
   } catch {

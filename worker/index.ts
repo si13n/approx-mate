@@ -1,3 +1,4 @@
+import { googleDeleteStartPath } from "./accountDeleteVerification"
 import { accountDeletePath, getAccountDeleteResponse, type AccountDeleteEnv } from "./accountDelete"
 import { getAccountComparisonDelete, isAccountComparisonDeleteRequest, type AccountComparisonDeleteEnv } from "./accountComparisonDelete"
 import { getAccountComparisonReads, isAccountComparisonReadPath } from "./accountComparisonReads"
@@ -21,7 +22,7 @@ export default {
       )
     }
 
-    if (url.pathname === googleStartPath || url.pathname === googleCallbackPath) {
+    if (url.pathname === googleStartPath || url.pathname === googleDeleteStartPath || url.pathname === googleCallbackPath) {
       return getGoogleSignInResponse(request, env)
     }
 

@@ -8,7 +8,7 @@ import { emptyOffer } from "../src/lib/compareDrafts"
 import { insertAccountComparison } from "./accountComparisons"
 import { createAccountSession, getSessionAccountId } from "./accountSessions"
 import staging from "./accountStaging"
-import { asAccountTestDatabase, createAccountTestDb } from "./accountTestDb"
+import { asAccountTestDatabase, createAccountTestDb, seedDeleteVerification } from "./accountTestDb"
 
 const { DatabaseSync: Sqlite, backup } = createRequire(import.meta.url)("node:sqlite") as typeof import("node:sqlite")
 const origin = "https://recovery-fixture.example.com"
@@ -98,6 +98,8 @@ describe("offline account recovery rehearsal (synthetic SQLite)", () => {
     alice = await signIn(database, "synthetic-alice")
     bob = await signIn(database, "synthetic-bob")
     bobOther = await signIn(database, "synthetic-bob")
+    await seedDeleteVerification(sqlite, alice.cookie)
+    await seedDeleteVerification(sqlite, bob.cookie)
     await insertAccountComparison(database, alice.id, snapshot("shared"))
     await insertAccountComparison(database, bob.id, snapshot("shared"))
     await insertAccountComparison(database, bob.id, snapshot("keep"))
@@ -148,6 +150,7 @@ describe("offline account recovery rehearsal (synthetic SQLite)", () => {
     expect(count(restored, "account_comparisons")).toBe(1)
     expect(count(restored, "account_sessions")).toBe(0)
     expect(count(restored, "account_oauth_transactions")).toBe(0)
+    expect(count(restored, "account_delete_verifications")).toBe(0)
     for (const cookie of [alice.cookie, bob.cookie, bobOther.cookie, aliceNew.cookie]) {
       expect(await getSessionAccountId(request("/", cookie), database)).toBeUndefined()
       expect((await staging.fetch(request("/api/account/comparisons/export", cookie), env(database))).status).toBe(401)
@@ -180,6 +183,7 @@ describe("offline account recovery rehearsal (synthetic SQLite)", () => {
       expect(count(restored, "account_comparisons")).toBe(4)
       expect(count(restored, "account_sessions")).toBe(3)
       expect(count(restored, "account_oauth_transactions")).toBe(1)
+    expect(count(restored, "account_delete_verifications")).toBe(2)
     } finally {
       incomplete.close()
     }
@@ -196,10 +200,12 @@ describe("offline account recovery rehearsal (synthetic SQLite)", () => {
     expect(count(restored, "account_comparisons")).toBe(4)
     expect(count(restored, "account_sessions")).toBe(3)
     expect(count(restored, "account_oauth_transactions")).toBe(1)
+    expect(count(restored, "account_delete_verifications")).toBe(2)
     restored.exec("DROP TRIGGER fail_revoke")
     reconcileFixture(restored, evidence)
     expect(count(restored, "account_comparisons")).toBe(1)
     expect(count(restored, "account_sessions")).toBe(0)
     expect(count(restored, "account_oauth_transactions")).toBe(0)
+    expect(count(restored, "account_delete_verifications")).toBe(0)
   })
 })
