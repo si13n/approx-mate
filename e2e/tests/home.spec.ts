@@ -119,7 +119,14 @@ test('uses a compact responsive homepage preview and consistent type scale in ev
           resultGap: box('.home-result__cta').top - main.bottom,
           topGap: hero.top - box('header').bottom,
           sliderGaps: [center - amount.bottom, main.top - center],
-          labelOverlap: labels.some(label => label.left < main.right && label.right > main.left && label.top < main.bottom && label.bottom > main.top),
+          labelOverlap: labels.some(label => ['.home-result__lead', '.home-result__value', '.home-result__currency'].some(selector => {
+            const item = box(selector)
+            return label.left < item.right && label.right > item.left && label.top < item.bottom && label.bottom > item.top
+          })),
+          numberAxisDelta: Math.abs(
+            box('.home-amount__value').left + box('.home-amount__value').width / 2 -
+            box('.home-result__value').left - box('.home-result__value').width / 2
+          ),
           equalNumbers: getComputedStyle(get('.home-amount__value')).fontSize === getComputedStyle(get('.home-result__value')).fontSize,
           typeSizes: fontSizes.size,
           overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -142,6 +149,7 @@ test('uses a compact responsive homepage preview and consistent type scale in ev
       })
       expect(layout.gaps[1]).toBeCloseTo(8, 0)
       expect(layout.labelOverlap).toBe(false)
+      expect(layout.numberAxisDelta).toBeLessThan(1)
       if (width >= 768) expect(layout.sliderGaps[0]).toBeCloseTo(layout.sliderGaps[1], 0)
       if (width >= 1200) expect(layout.topGap).toBeLessThanOrEqual(100)
       expect(layout.gaps[0]).toBe(width < 768 ? 24 : 32)

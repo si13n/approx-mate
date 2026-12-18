@@ -141,12 +141,10 @@ export function HomePage() {
             <section className="home-result" aria-live="polite">
               <div className="home-result__main">
                 <span className="home-result__lead">{copy.takeHome}</span>
-                <span className="home-result__money">
-                  <span className="home-result__value">
-                    {netAfterCosts === null ? "—" : formatAmount(netAfterCosts)}
-                  </span>
-                  <span className="home-result__currency">PLN</span>
+                <span className="home-result__value">
+                  {netAfterCosts === null ? "—" : formatAmount(netAfterCosts)}
                 </span>
+                <span className="home-result__currency">PLN</span>
               </div>
               <Button
                 type="submit"
