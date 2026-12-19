@@ -4,7 +4,7 @@ import { marketBenchmarkCopy } from "../../i18n/marketBenchmark"
 import { localeByLanguage } from "../../i18n/site"
 import type { CompareDrafts, OfferDraft } from "../../lib/compareDrafts"
 import { fmt } from "../../lib/formatting"
-import { benchmarkMonthlyGross, benchmarkSource, differenceFromMedian, getBenchmark, isRegisterBenchmark, occupationBenchmarks, registerBenchmarks, registerBenchmarkSource, type BenchmarkGroup } from "../../lib/marketBenchmark"
+import { benchmarkMonthlyGross, benchmarkSource, differenceFromMedian, getBenchmark, benchmarkSourceKind, occupationBenchmarks, regionalBenchmarks, regionalBenchmarkSource, registerBenchmarks, registerBenchmarkSource, type BenchmarkGroup } from "../../lib/marketBenchmark"
 import type { Lang } from "../../types"
 
 function OfferBenchmark({ offer, title, lang }: { offer: OfferDraft; title: string; lang: Lang }) {
@@ -13,7 +13,9 @@ function OfferBenchmark({ offer, title, lang }: { offer: OfferDraft; title: stri
   const locale = localeByLanguage[lang]
   const monthly = benchmarkMonthlyGross(offer)
   const benchmark = group ? getBenchmark(group) : undefined
-  const register = group !== "" && isRegisterBenchmark(group)
+  const sourceKind = group ? benchmarkSourceKind(group) : "occupation"
+  const titleBySource = { register: copy.registerTitle, regional: copy.regionalTitle, occupation: copy.occupationTitle }
+  const scopeBySource = { register: copy.registerScope, regional: copy.regionalScope, occupation: copy.scope }
   const format = (value: number) => fmt(value, "PLN", 2, locale)
   const supported = offer.contract === "UoP" && offer.currency === "PLN"
   return (
@@ -26,7 +28,7 @@ function OfferBenchmark({ offer, title, lang }: { offer: OfferDraft; title: stri
             <select className="min-h-12 w-full min-w-0 rounded-control border border-text-secondary bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary"
               value={group} onChange={event => setGroup(event.target.value as BenchmarkGroup | "")}>
               <option value="">{copy.placeholder}</option>
-              {([[copy.registerTitle, registerBenchmarks], [copy.occupationTitle, occupationBenchmarks]] as const).map(([label, entries]) => (
+              {([[copy.registerTitle, registerBenchmarks], [copy.regionalTitle, regionalBenchmarks], [copy.occupationTitle, occupationBenchmarks]] as const).map(([label, entries]) => (
                 <optgroup key={label} label={label}>
                   {Object.keys(entries).map(key => <option key={key} value={key}>{copy.groups[key as BenchmarkGroup]}</option>)}
                 </optgroup>
@@ -36,8 +38,8 @@ function OfferBenchmark({ offer, title, lang }: { offer: OfferDraft; title: stri
           {monthly === undefined && <p className="mt-2 text-sm text-text-secondary">{copy.missing}</p>}
           {benchmark && group && (
             <>
-              <div className="mt-3 break-words text-xs font-semibold text-text-secondary">{register ? copy.registerTitle : copy.occupationTitle}<span className="block tablet:hidden">{copy.groups[group]}</span></div>
-              <p className="mt-2 text-xs text-text-secondary">{register ? copy.registerScope : copy.scope}</p>
+              <div className="mt-3 break-words text-xs font-semibold text-text-secondary">{titleBySource[sourceKind]}<span className="block tablet:hidden">{copy.groups[group]}</span></div>
+              <p className="mt-2 text-xs text-text-secondary">{scopeBySource[sourceKind]}</p>
               <dl className="mt-4 grid gap-2 text-sm" aria-live="polite">
                 {monthly !== undefined && <div><dt className="text-text-secondary">{copy.gross}</dt><dd className="font-semibold tabular-nums">{format(monthly)}</dd></div>}
                 <div><dt className="text-text-secondary">{copy.median}</dt><dd className="font-display text-xl font-bold tabular-nums">{format(benchmark.median)}</dd></div>
@@ -75,6 +77,7 @@ export function MarketBenchmark({ offers, lang }: { offers: CompareDrafts; lang:
       <p className="mt-3 text-xs text-text-secondary">{copy.normalization}</p>
       <a className="mt-3 inline-flex min-h-12 items-center text-sm font-medium text-action underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary" href={benchmarkSource.url} target="_blank" rel="noreferrer">{copy.occupationTitle} · {copy.source}</a>
       <a className="block min-h-12 content-center text-sm font-medium text-action underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary" href={registerBenchmarkSource.url} target="_blank" rel="noreferrer">{copy.registerTitle} · {copy.registerSource}</a>
+      <a className="block min-h-12 content-center text-sm font-medium text-action underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary" href={regionalBenchmarkSource.url} target="_blank" rel="noreferrer">{copy.regionalTitle} · {copy.regionalSource}</a>
       <p className="text-xs text-text-secondary">{copy.methodology}</p>
     </details>
   )
