@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { emptyOffer } from "./compareDrafts"
-import { benchmarkMonthlyGross, differenceFromMedian, getBenchmark, isRegisterBenchmark, marketBenchmarks, registerBenchmarkSource } from "./marketBenchmark"
+import { benchmarkMonthlyGross, differenceFromMedian, getBenchmark, isRegisterBenchmark, marketBenchmarks, registerBenchmarkSource, regionalBenchmarkSource, benchmarkSourceKind } from "./marketBenchmark"
 
 describe("historical salary benchmarks", () => {
   const offer = { ...emptyOffer("UoP"), amount: "13900" }
@@ -26,6 +26,19 @@ describe("historical salary benchmarks", () => {
     expect(isRegisterBenchmark("national")).toBe(false)
     expect(isRegisterBenchmark("software")).toBe(false)
     expect(differenceFromMedian(13050, getBenchmark("largeEmployer2026"))).toBeCloseTo(.5)
+  })
+
+  it("keeps residence-based December 2025 regional values separate and does not infer a range", () => {
+    expect(regionalBenchmarkSource.period).toBe("2025-12")
+    expect(regionalBenchmarkSource.published).toBe("2026-08-12")
+    expect(regionalBenchmarkSource.acquired).toBe("2026-12-19")
+    expect(getBenchmark("mazowieckie2025")).toEqual({ median: 8988.56, mean: 11701.77 })
+    expect(getBenchmark("warsaw2025")).toEqual({ median: 10810, mean: 14205.76 })
+    expect(benchmarkSourceKind("warsaw2025")).toBe("regional")
+    expect(benchmarkSourceKind("mazowieckie2025")).toBe("regional")
+    expect(benchmarkSourceKind("national2026")).toBe("register")
+    expect(benchmarkSourceKind("national")).toBe("occupation")
+    expect(differenceFromMedian(16215, getBenchmark("warsaw2025"))).toBeCloseTo(.5)
   })
 
   it("normalizes monthly, annual, hourly and daily gross amounts", () => {

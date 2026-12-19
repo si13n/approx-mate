@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures/app.fixture'
 import { compareTranslations } from '../../src/i18n/compare'
 import { marketBenchmarkCopy } from '../../src/i18n/marketBenchmark'
-import { benchmarkSource, registerBenchmarkSource } from '../../src/lib/marketBenchmark'
+import { benchmarkSource, registerBenchmarkSource, regionalBenchmarkSource } from '../../src/lib/marketBenchmark'
 
 test('shows independent historical references and suppresses unsupported comparisons', async ({ page }) => {
   await page.goto('/compare')
@@ -38,6 +38,17 @@ test('shows independent historical references and suppresses unsupported compari
   await expect(refA).toContainText('4,806.00 PLN')
   await refA.getByRole('combobox').selectOption('largeEmployer2026')
   await expect(refA).toContainText('8,700.00 PLN')
+  await refA.getByRole('combobox').selectOption('mazowieckie2025')
+  await expect(refA).toContainText('8,988.56 PLN')
+  await expect(refA).toContainText('11,701.77 PLN')
+  await refA.getByRole('combobox').selectOption('warsaw2025')
+  await a.getByRole('spinbutton', { name: 'Gross amount' }).fill('16215')
+  await expect(refA).toContainText('10,810.00 PLN')
+  await expect(refA).toContainText('14,205.76 PLN')
+  await expect(refA).toContainText('+50%')
+  await expect(refA).toContainText('residents, not workplace location')
+  await expect(refA).toContainText('No verified distribution range')
+  await expect(page.getByRole('link', { name: /Residence · Dec 2025 · GUS Warsaw/ })).toHaveAttribute('href', regionalBenchmarkSource.url)
   await expect(refB).toContainText('Occupations · Oct 2024')
   await expect(refB).toContainText('13,900.00 PLN')
   await expect(page.getByRole('link', { name: /National economy · Jun 2026 · GUS/ })).toHaveAttribute('href', registerBenchmarkSource.url)
@@ -85,8 +96,17 @@ for (const lang of ['en', 'pl', 'ua'] as const) {
     await expect(region).toContainText(copy.registerScope)
     await expect(region.getByText(copy.groups.largeEmployer2026, { exact: true }).filter({ visible: true })).toBeVisible()
     await expect(page.getByRole('link', { name: `${copy.registerTitle} · ${copy.registerSource}` })).toBeVisible()
+    await select.selectOption('warsaw2025')
+    await expect(region).toContainText(copy.regionalTitle)
+    await expect(region).toContainText(copy.regionalScope)
+    await expect(region.getByText(copy.groups.warsaw2025, { exact: true }).filter({ visible: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: `${copy.regionalTitle} · ${copy.regionalSource}` })).toHaveAttribute('href', regionalBenchmarkSource.url)
+    await expect(select).toBeFocused()
+    expect(await select.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(48)
+    await test.info().attach(`regional-${lang}-320`, { body: await region.screenshot(), contentType: 'image/png' })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
     await page.setViewportSize({ width: 1440, height: 900 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    await test.info().attach(`regional-${lang}-1440`, { body: await region.screenshot(), contentType: 'image/png' })
   })
 }

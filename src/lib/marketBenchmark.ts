@@ -18,6 +18,14 @@ export const registerBenchmarkSource = {
   acquired: "2026-12-17",
 } as const
 
+// Separate regional administrative-register publication grouped by employees' residence.
+export const regionalBenchmarkSource = {
+  url: "https://warszawa.stat.gov.pl/opracowania-biezace/opracowania-sygnalne/praca-wynagrodzenie/rozklad-wynagrodzen-w-gospodarce-narodowej-w-wojewodztwie-mazowieckim-w-grudniu-2025-r-%2C13%2C2.html",
+  period: "2025-12",
+  published: "2026-08-12",
+  acquired: "2026-12-19",
+} as const
+
 type Benchmark = { median: number; mean?: number; central80?: readonly [number, number] }
 
 export const occupationBenchmarks = {
@@ -41,11 +49,23 @@ export const registerBenchmarks = {
   largeEmployer2026: { median: 8700 },
 } as const satisfies Record<string, Benchmark>
 
-export const marketBenchmarks = { ...registerBenchmarks, ...occupationBenchmarks }
+// Report pp. 1, 3–4. Residence-based aggregates, not employer location or role.
+export const regionalBenchmarks = {
+  mazowieckie2025: { median: 8988.56, mean: 11701.77 },
+  warsaw2025: { median: 10810, mean: 14205.76 },
+} as const satisfies Record<string, Benchmark>
+
+export const marketBenchmarks = { ...registerBenchmarks, ...regionalBenchmarks, ...occupationBenchmarks }
 export type BenchmarkGroup = keyof typeof marketBenchmarks
 
 export function isRegisterBenchmark(group: BenchmarkGroup): boolean {
   return Object.prototype.hasOwnProperty.call(registerBenchmarks, group)
+}
+
+export function benchmarkSourceKind(group: BenchmarkGroup): "register" | "regional" | "occupation" {
+  if (isRegisterBenchmark(group)) return "register"
+  if (Object.prototype.hasOwnProperty.call(regionalBenchmarks, group)) return "regional"
+  return "occupation"
 }
 
 export function getBenchmark(group: BenchmarkGroup): Benchmark {
